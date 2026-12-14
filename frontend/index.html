@@ -1,0 +1,516 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UC-RECON | Payment Reconciliation</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <h2>UC-RECON</h2>
+            <p class="subtitle">Payment Reconciliation</p>
+
+            <button id="newChatButton" class="new-chat">
+                + New conversation
+            </button>
+
+            <nav class="sidebar-nav" aria-label="Operations navigation">
+                <button class="sidebar-tab active" type="button" data-view="overview">Operations overview</button>
+                <button class="sidebar-tab" type="button" data-view="reconciliation">Reconciliation</button>
+                <button class="sidebar-tab" type="button" data-view="results">Results</button>
+                <button class="sidebar-tab" type="button" data-view="history">Batch history</button>
+                <button class="sidebar-tab" type="button" data-view="cases">Cases &amp; exceptions</button>
+                <button class="sidebar-tab" type="button" data-view="assistant">Assistant</button>
+            </nav>
+
+            <div class="sidebar-section">
+                <p>QUICK ACTIONS</p>
+                <button class="suggestion" data-message="Reconcile transaction TXN1005">
+                    Reconcile a transaction
+                </button>
+                <button class="suggestion" data-message="Explain the last exception">
+                    Explain last exception
+                </button>
+                <button class="suggestion" data-message="Show all open exceptions">
+                    Show open exceptions
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <span class="status-dot"></span>
+                Local prototype
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <p class="breadcrumb">UC-RECON <span>/</span> <span id="currentSection">OVERVIEW</span></p>
+                    <h3 id="pageTitle">Operations overview</h3>
+                </div>
+                <span class="workspace-label"><span class="status-dot"></span>Local workspace</span>
+            </header>
+
+            <section id="view-overview" class="view-panel active">
+                <div class="dashboard-heading">
+                    <div>
+                        <p class="section-eyebrow">DAILY OPERATIONS</p>
+                        <h2>Operations dashboard</h2>
+                        <p>Monitor recent reconciliation activity and review payment outcomes.</p>
+                    </div>
+                    <div class="dashboard-actions">
+                        <span class="last-run">Latest batch: <strong id="lastRunTime">Not available</strong></span>
+                        <button class="run-batch-button" type="button" data-open-view="reconciliation">
+                            Start reconciliation
+                        </button>
+                    </div>
+                </div>
+
+                <div id="batchStatus" class="batch-status" role="status" aria-live="polite">
+                    Loading the latest batch...
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card metric-total">
+                        <span>Eligible payments</span>
+                        <strong id="totalRecords">--</strong>
+                        <small>in the latest batch</small>
+                    </div>
+                    <div class="metric-card">
+                        <span>Processed</span>
+                        <strong id="processedRecords">--</strong>
+                        <small>payments reviewed</small>
+                    </div>
+                    <div class="metric-card metric-matched">
+                        <span>Matched</span>
+                        <strong id="matchedRecords">--</strong>
+                        <small>reconciled successfully</small>
+                    </div>
+                    <div class="metric-card metric-exception">
+                        <span>Exceptions</span>
+                        <strong id="exceptionRecords">--</strong>
+                        <small>need investigation</small>
+                    </div>
+                    <div class="metric-card metric-review">
+                        <span>Manual review</span>
+                        <strong id="manualReviewRecords">--</strong>
+                        <small>needs an operator decision</small>
+                    </div>
+                    <div class="metric-card metric-failed">
+                        <span>Failed</span>
+                        <strong id="failedRecords">--</strong>
+                        <small>could not be processed</small>
+                    </div>
+                </div>
+
+                <div class="batch-details">
+                    <p><span>Batch ID</span><strong id="batchId">--</strong></p>
+                    <p><span>Batch status</span><strong id="batchResultStatus">Not started</strong></p>
+                    <p><span>Latest batch follow-up items</span><strong id="followUpCount">--</strong></p>
+                </div>
+
+                <div class="overview-grid">
+                    <article class="overview-card">
+                        <p class="section-eyebrow">NEXT STEP</p>
+                        <h3>Reconcile payment records</h3>
+                        <p>Run a batch against the local payment files or investigate one transaction.</p>
+                        <button type="button" class="text-action" data-open-view="reconciliation">Open reconciliation <span aria-hidden="true">→</span></button>
+                    </article>
+                    <article class="overview-card">
+                        <p class="section-eyebrow">OPERATOR WORK</p>
+                        <h3>Review open cases</h3>
+                        <p>View exceptions, assign a reviewer, record decisions, and inspect case audit history.</p>
+                        <button type="button" class="text-action" data-open-view="cases">Open cases <span aria-hidden="true">→</span></button>
+                    </article>
+                </div>
+            </section>
+
+            <section id="view-reconciliation" class="view-panel" hidden>
+                <div class="page-heading">
+                    <p class="section-eyebrow">RECONCILIATION</p>
+                    <h2>Run a reconciliation</h2>
+                    <p>Start a batch using all eligible local payments, or investigate one transaction.</p>
+                </div>
+                <div class="action-grid">
+                    <article class="action-card">
+                        <div class="action-card-icon" aria-hidden="true">01</div>
+                        <h3>Batch reconciliation</h3>
+                        <p>Processes eligible payment records from the configured local files. Existing batches are not rerun when this page opens.</p>
+                        <div id="runBatchStatus" class="inline-status" role="status" aria-live="polite"></div>
+                        <button id="runBatchButton" class="run-batch-button" type="button">Run batch reconciliation</button>
+                    </article>
+                    <article class="action-card">
+                        <div class="action-card-icon" aria-hidden="true">02</div>
+                        <h3>Single transaction</h3>
+                        <p>Ask the reconciliation assistant to investigate a transaction ID.</p>
+                        <form id="singleReconcileForm" class="single-reconcile-form">
+                            <label for="transactionIdInput">Transaction ID</label>
+                            <div class="inline-form">
+                                <input id="transactionIdInput" type="text" placeholder="e.g. TXN1005" required>
+                                <button type="submit" class="primary-button">Reconcile</button>
+                            </div>
+                        </form>
+                    </article>
+                </div>
+            </section>
+
+            <section id="view-results" class="view-panel" hidden>
+                <div class="page-heading">
+                    <p class="section-eyebrow">RESULTS</p>
+                    <h2>Reconciliation results</h2>
+                    <p id="resultsDescription">Transactions from the latest batch.</p>
+                </div>
+                <div class="batch-results">
+                    <div class="results-heading">
+                        <div>
+                            <h3>Transactions</h3>
+                            <p id="resultsCount">Loading results...</p>
+                        </div>
+                        <div class="result-filters">
+                            <label class="sr-only" for="resultSearch">Search transactions</label>
+                            <input id="resultSearch" type="search" placeholder="Search transaction or loan">
+                            <label class="sr-only" for="resultStatusFilter">Filter by result status</label>
+                            <select id="resultStatusFilter">
+                                <option value="all">All statuses</option>
+                                <option value="matched">Matched</option>
+                                <option value="exception">Exception</option>
+                                <option value="manual_review">Manual review</option>
+                                <option value="failed">Technical error</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Loan ID</th>
+                                    <th>Outcome</th>
+                                    <th>Recommended next step</th>
+                                    <th>Review required</th>
+                                </tr>
+                            </thead>
+                            <tbody id="batchResultsBody">
+                                <tr><td colspan="5" class="empty-results">No batch results available.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-history" class="view-panel" hidden>
+                <div class="page-heading page-heading-row">
+                    <div>
+                        <p class="section-eyebrow">BATCH HISTORY</p>
+                        <h2>Previous reconciliation batches</h2>
+                        <p>Select a batch to inspect its transaction results.</p>
+                    </div>
+                    <button id="refreshHistoryButton" type="button" class="secondary-button">Refresh history</button>
+                </div>
+                <div id="historyStatus" class="batch-status" role="status" aria-live="polite">Loading batch history...</div>
+                <div class="table-card table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Batch ID</th><th>Started</th><th>Status</th><th>Processed</th><th>Matched</th><th>Exceptions</th><th>Manual review</th><th>Failed</th><th></th></tr>
+                        </thead>
+                        <tbody id="batchHistoryBody">
+                            <tr><td colspan="9" class="empty-results">Loading batch history...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="view-cases" class="view-panel" hidden>
+                <div class="page-heading page-heading-row">
+                    <div>
+                        <p class="section-eyebrow">CASE MANAGEMENT</p>
+                        <h2>Cases &amp; exceptions</h2>
+                        <p>Review unique cases from the latest batch; older unresolved cases remain available in history.</p>
+                    </div>
+                    <button id="refreshCasesButton" type="button" class="secondary-button">Sync latest batch</button>
+                </div>
+                <div id="casesStatus" class="batch-status" role="status" aria-live="polite">Syncing cases from the latest batch...</div>
+                <div class="results-heading case-filters">
+                    <div class="result-filters">
+                        <label class="sr-only" for="caseSearch">Search cases</label>
+                        <input id="caseSearch" type="search" placeholder="Search case or transaction">
+                        <label class="sr-only" for="caseScopeFilter">Choose current or historical cases</label>
+                        <select id="caseScopeFilter">
+                            <option value="latest">Latest batch</option>
+                            <option value="all">All stored cases</option>
+                        </select>
+                        <label class="sr-only" for="caseOutcomeFilter">Filter cases by outcome</label>
+                        <select id="caseOutcomeFilter">
+                            <option value="all">All outcomes</option>
+                            <option value="EXCEPTION">Exception</option>
+                            <option value="MANUAL_REVIEW">Manual review</option>
+                            <option value="TECHNICAL_ERROR">Technical error</option>
+                        </select>
+                        <label class="sr-only" for="caseStatusFilter">Filter cases by status</label>
+                        <select id="caseStatusFilter">
+                            <option value="all">All case statuses</option>
+                            <option value="OPEN">Open</option>
+                            <option value="UNDER_REVIEW">Under review</option>
+                            <option value="WAITING_FOR_INFORMATION">Waiting for information</option>
+                            <option value="PENDING_FINANCE_APPROVAL">Pending finance</option>
+                            <option value="CORRECTION_IN_PROGRESS">Correction in progress</option>
+                            <option value="PENDING_VERIFICATION">Pending verification</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="ESCALATED">Escalated</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-card table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Case ID</th><th>Transaction</th><th>Outcome</th><th>Exception</th><th>Case status</th><th>Assigned to</th><th>Next step</th><th></th></tr>
+                        </thead>
+                        <tbody id="casesBody">
+                            <tr><td colspan="8" class="empty-results">Loading cases...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <section id="caseDetails" class="case-details" hidden>
+                    <div class="case-detail-heading">
+                        <div>
+                            <p class="section-eyebrow">CASE DETAILS</p>
+                            <h3 id="caseDetailTitle">Select a case</h3>
+                        </div>
+                        <button id="closeCaseDetails" type="button" class="icon-button" aria-label="Close case details">×</button>
+                    </div>
+                    <div id="caseSummary" class="case-summary"></div>
+                    <div class="case-guidance">
+                        <p id="caseAgentStatus" class="agent-status"></p>
+                        <div id="caseAgentFindings"></div>
+                        <div id="caseAgentActions"></div>
+                        <details class="case-sop-details">
+                            <summary class="secondary-button">View SOP</summary>
+                            <div id="caseReviewWorkflow"></div>
+                        </details>
+                        <h4>Next steps</h4>
+                        <ol id="caseNextSteps"></ol>
+                    </div>
+                    <div id="caseActionStatus" class="inline-status" role="status" aria-live="polite"></div>
+                    <div class="case-assignment-grid">
+                        <form id="assignCaseForm" class="case-action-card">
+                            <h4>Assign reviewer</h4>
+                            <label for="assignedReviewer">Reviewer name</label>
+                            <input id="assignedReviewer" type="text" required>
+                            <label for="assignedReviewerRole">Reviewer role</label>
+                            <select id="assignedReviewerRole" required>
+                                <option value="OPERATIONS_REVIEWER">Operations Reviewer</option>
+                                <option value="FINANCE_APPROVER">Finance Approver</option>
+                                <option value="OPERATIONS_MANAGER">Operations Manager</option>
+                                <option value="LMS_OPERATIONS">LMS Operations</option>
+                                <option value="LOAN_OPERATIONS">Loan Operations</option>
+                            </select>
+                            <button type="submit" class="secondary-button">Assign case</button>
+                        </form>
+                    </div>
+                    <div class="case-action-grid">
+                        <form id="operationsReviewForm" class="case-action-card">
+                            <h4>Operations review</h4>
+                            <label for="operationsReviewer">Reviewer name</label>
+                            <input id="operationsReviewer" type="text" required>
+                            <label for="operationsDecision">Recommendation</label>
+                            <select id="operationsDecision" required>
+                                <option value="RECOMMEND_REFUND">Recommend refund to Finance</option>
+                                <option value="REQUEST_INFORMATION">Request information</option>
+                                <option value="HOLD">Hold</option>
+                                <option value="ESCALATE">Escalate</option>
+                            </select>
+                            <p id="operationsDecisionRouting" class="form-help" role="status"></p>
+                            <fieldset id="refundChecks" class="check-list">
+                                <legend>Verification checks (all required for refund recommendation)</legend>
+                                <label><input id="closureCheck" type="checkbox"> Closure timing verified</label>
+                                <label><input id="settlementCheck" type="checkbox"> Settlement verified</label>
+                                <label><input id="suspenseCheck" type="checkbox"> Suspense account verified</label>
+                                <label><input id="refundCheck" type="checkbox"> Previous refund checked</label>
+                                <label><input id="sopCheck" type="checkbox"> SOP reviewed</label>
+                            </fieldset>
+                            <div id="refundAmountFields" class="inline-form">
+                                <div>
+                                    <label for="recommendedAmount">Recommended amount</label>
+                                    <input id="recommendedAmount" type="number" min="0.01" step="0.01">
+                                </div>
+                                <div>
+                                    <label for="recommendedCurrency">Currency</label>
+                                    <input id="recommendedCurrency" type="text" placeholder="e.g. INR">
+                                </div>
+                            </div>
+                            <label for="operationsComments">Comments</label>
+                            <textarea id="operationsComments" rows="3" required></textarea>
+                            <button type="submit" class="primary-button">Submit operations review</button>
+                        </form>
+                        <form id="financeApprovalForm" class="case-action-card">
+                            <h4>Finance approval</h4>
+                            <p class="form-help">Approval is recorded for the case. No payment or refund is executed.</p>
+                            <label for="financeApprover">Approver name</label>
+                            <input id="financeApprover" type="text" required>
+                            <label for="financeDecision">Decision</label>
+                            <select id="financeDecision" required>
+                                <option value="APPROVE">Approve</option>
+                                <option value="REJECT">Reject</option>
+                                <option value="REQUEST_INFORMATION">Request information</option>
+                            </select>
+                            <div class="inline-form">
+                                <div>
+                                    <label for="approvedAmount">Approved amount</label>
+                                    <input id="approvedAmount" type="number" min="0.01" step="0.01">
+                                </div>
+                                <div>
+                                    <label for="approvedCurrency">Currency</label>
+                                    <input id="approvedCurrency" type="text" placeholder="e.g. INR">
+                                </div>
+                            </div>
+                            <label for="financeComments">Comments</label>
+                            <textarea id="financeComments" rows="3" required></textarea>
+                            <button type="submit" class="primary-button">Submit finance decision</button>
+                        </form>
+                    </div>
+                    <div class="case-action-grid">
+                        <form id="operationsPostingCorrectionForm" class="case-action-card" hidden>
+                            <h4>Operations: recommend duplicate-row correction</h4>
+                            <p class="form-help">Select only verified duplicate POSTED rows. Finance must approve before the local LMS CSV is changed.</p>
+                            <label for="postingCorrectionReviewer">Operations reviewer</label>
+                            <input id="postingCorrectionReviewer" type="text" required>
+                            <label for="duplicatePostingIds">Duplicate posting rows to remove</label>
+                            <select id="duplicatePostingIds" multiple required size="4"></select>
+                            <p id="duplicatePostingStatus" class="form-help" role="status"></p>
+                            <label><input id="duplicateVerified" type="checkbox" required> I verified the transaction, loan, customer, amount, currency and posted status.</label>
+                            <label for="postingCorrectionEvidence">Evidence references (comma-separated)</label>
+                            <input id="postingCorrectionEvidence" type="text" required>
+                            <label for="postingCorrectionComments">Review comments</label>
+                            <textarea id="postingCorrectionComments" rows="3" required></textarea>
+                            <button type="submit" class="primary-button">Send recommendation to Finance</button>
+                        </form>
+                        <form id="financePostingCorrectionForm" class="case-action-card" hidden>
+                            <h4>Finance: approve duplicate-row correction</h4>
+                            <p class="form-help">Approval removes only the selected rows from the local LMS_Postings.csv. A different Operations reviewer must verify the result before closure.</p>
+                            <label for="postingCorrectionApprover">Finance approver</label>
+                            <input id="postingCorrectionApprover" type="text" required>
+                            <label for="postingCorrectionDecision">Decision</label>
+                            <select id="postingCorrectionDecision" required>
+                                <option value="APPROVE">Approve selected removal</option>
+                                <option value="REJECT">Reject</option>
+                                <option value="REQUEST_INFORMATION">Request information</option>
+                            </select>
+                            <label for="financePostingCorrectionComments">Decision comments</label>
+                            <textarea id="financePostingCorrectionComments" rows="3" required></textarea>
+                            <button type="submit" class="primary-button">Submit Finance decision</button>
+                        </form>
+                        <form id="verifyPostingCorrectionForm" class="case-action-card" hidden>
+                            <h4>Operations: verify correction and close</h4>
+                            <p class="form-help">A separate reviewer must confirm one settled payment matches exactly one remaining POSTED LMS row.</p>
+                            <label for="postingCorrectionVerifier">Independent reviewer</label>
+                            <input id="postingCorrectionVerifier" type="text" required>
+                            <label for="postingCorrectionVerificationEvidence">Verification evidence references</label>
+                            <input id="postingCorrectionVerificationEvidence" type="text" required>
+                            <label for="postingCorrectionVerificationComments">Verification comments</label>
+                            <textarea id="postingCorrectionVerificationComments" rows="3" required></textarea>
+                            <button type="submit" class="primary-button">Verify and close case</button>
+                        </form>
+                        <form id="managerReviewForm" class="case-action-card" hidden>
+                            <h4>Operations Manager escalation review</h4>
+                            <label for="operationsManager">Manager name</label>
+                            <input id="operationsManager" type="text" required>
+                            <label for="managerDecision">Decision</label>
+                            <select id="managerDecision" required>
+                                <option value="RETURN_TO_OPERATIONS">Return to Operations</option>
+                                <option value="REQUEST_INFORMATION">Request information</option>
+                                <option value="REFER_TO_FINANCE">Refer to Finance</option>
+                            </select>
+                            <label for="managerComments">Manager comments</label>
+                            <textarea id="managerComments" rows="3" required></textarea>
+                            <button type="submit" class="primary-button">Submit Manager review</button>
+                        </form>
+                        <form id="verifyCaseResolutionForm" class="case-action-card" hidden>
+                            <h4>Operations: verify resolution and close</h4>
+                            <p class="form-help">Confirm the source-owner action or documented no-change decision, and provide evidence. A Finance decision alone does not close the case.</p>
+                            <label for="resolutionVerifier">Independent reviewer</label>
+                            <input id="resolutionVerifier" type="text" required>
+                            <label><input id="sourceActionCompleted" type="checkbox" required> The source action or documented no-change decision is complete.</label>
+                            <label for="resolutionEvidence">Evidence references (comma-separated)</label>
+                            <input id="resolutionEvidence" type="text" required>
+                            <label for="resolutionComments">Verification comments</label>
+                            <textarea id="resolutionComments" rows="3" required></textarea>
+                            <button type="submit" class="primary-button">Verify resolution and close case</button>
+                        </form>
+                        <form id="verifyRefundForm" class="case-action-card" hidden>
+                            <h4>Operations: verify manually executed refund</h4>
+                            <p class="form-help">Finance approval does not issue a refund. Record the manual refund reference and independently verify settlement and LMS/accounting updates.</p>
+                            <label for="refundVerifier">Independent reviewer</label>
+                            <input id="refundVerifier" type="text" required>
+                            <label for="refundReference">Refund reference</label>
+                            <input id="refundReference" type="text" required>
+                            <label><input id="refundSettlementCheck" type="checkbox" required> Refund settlement verified</label>
+                            <label><input id="refundAccountingCheck" type="checkbox" required> LMS/accounting update verified</label>
+                            <label for="refundEvidence">Evidence references (comma-separated)</label>
+                            <input id="refundEvidence" type="text" required>
+                            <label for="refundVerificationComments">Verification comments</label>
+                            <textarea id="refundVerificationComments" rows="3" required></textarea>
+                            <button type="submit" class="primary-button">Verify refund and close case</button>
+                        </form>
+                    </div>
+                    <div class="audit-heading">
+                        <h4>Audit history</h4>
+                        <button id="loadAuditButton" type="button" class="text-action">Load audit history</button>
+                    </div>
+                    <div id="caseAudit" class="audit-list"></div>
+                </section>
+            </section>
+
+            <section id="view-assistant" class="view-panel assistant-section" hidden>
+                <div class="assistant-heading">
+                    <div>
+                        <p class="section-eyebrow">NEED A CLOSER LOOK?</p>
+                        <h2>Reconciliation assistant</h2>
+                        <p>Ask a question about a payment, exception, or case.</p>
+                    </div>
+                </div>
+                <section id="chatMessages" class="chat-messages" aria-live="polite">
+                <div class="welcome-message">
+                    <h1>How can I help?</h1>
+                    <p>
+                        I can explain a result, investigate an exception, or look up a transaction.
+                    </p>
+                    <div class="welcome-suggestions">
+                        <button class="suggestion"
+                            data-message="Please reconcile transaction TXN1005">
+                            Reconcile TXN1005
+                        </button>
+                        <button class="suggestion"
+                            data-message="Explain the last exception">
+                            Explain an exception
+                        </button>
+                    </div>
+                </div>
+                </section>
+
+                <div class="input-container">
+                <form id="chatForm">
+                    <textarea
+                        id="messageInput"
+                        placeholder="Ask about a payment or reconciliation..."
+                        rows="1"
+                        required
+                    ></textarea>
+                    <button type="submit" id="sendButton">
+                        Send
+                    </button>
+                </form>
+                <p class="input-note">
+                    UC-RECON uses your local reconciliation files.
+                </p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/script.js?v=5"></script>
+</body>
+</html>

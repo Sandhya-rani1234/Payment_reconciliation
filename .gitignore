@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.zip
+app/data/json/audit_log.json
+app/data/json/batch_runs.json
+app/data/json/cases.json
+app/data/json/chat_sessions.json
+app/data/json/run_states.json
+app/data/json/workflow_runs.json
+app/data/json/automated_reports/
+reconciliation_report.json
