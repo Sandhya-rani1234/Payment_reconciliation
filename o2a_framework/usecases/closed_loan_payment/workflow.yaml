@@ -1,0 +1,148 @@
+# Workflow graph (plan section 5, step 4: Configure). Phases run as Google ADK workflows
+# (independent steps in parallel, dependent steps in order); gates are deterministic Python.
+start: assess
+nodes:
+  assess:
+    type: phase
+    description: Intake, parallel evidence retrieval, document extraction, normalization, matching, SOP rules
+    steps:
+      - {id: payment,    agent: fetcher, stage: FETCHING, params: {source: external_payment}}
+      - {id: settlement, agent: fetcher, stage: FETCHING, params: {source: provider_settlement}}
+      - {id: lms,        agent: fetcher, stage: FETCHING, params: {source: lms_posting}}
+      - {id: refunds,    agent: fetcher, stage: FETCHING, params: {source: refund_ledger}}
+      - {id: loan,       agent: fetcher, stage: FETCHING, depends_on: [payment], params: {source: loan_master}}
+      - {id: closure_doc, agent: fetcher, stage: FETCHING, depends_on: [loan], params: {source: closure_statement}}
+      - id: closure_extract
+        agent: extractor
+        stage: NORMALIZING
+        depends_on: [closure_doc]
+        params:
+          from: closure_doc
+          fields:
+            - {name: loan_id, pattern: "Loan ID:\\s*([A-Z]{2}-\\d+)"}
+            - {name: effective_closure_date, pattern: "Effective closure date:\\s*(\\d{4}-\\d{2}-\\d{2})"}
+            - {name: outstanding_balance, pattern: "Outstanding balance:\\s*([\\d.,]+)"}
+      - id: normalize
+        agent: normalizer
+        stage: NORMALIZING
+        depends_on: [payment, settlement, lms, refunds, loan, closure_extract]
+        params: {schema: assessment}
+      - id: completeness
+        agent: completeness
+        stage: NORMALIZING
+        depends_on: [normalize]
+        params:
+          required_steps: [payment, settlement, lms, refunds, loan]
+          required_fields: [txn_id, loan_id, amount, currency, paid_at, loan_status]
+      - {id: match, agent: matcher, stage: EVALUATING, depends_on: [normalize], params: {comparison_set: assessment}}
+      - {id: classify, agent: classifier, stage: EVALUATING, depends_on: [completeness, match], params: {ruleset: eligibility}}
+      - {id: explain, agent: explanation, stage: EVALUATING, depends_on: [classify], params: {decision_step: classify}}
+    route:
+      decision_from: steps.classify.data.outcome
+      outcomes:
+        ELIGIBLE_FOR_REFUND:     {status: REVIEW_REQUIRED, next: ops_review, reason_code: "{steps.classify.data.reason_code}"}
+        HOLD:                    {status: REVIEW_REQUIRED, next: ops_review, reason_code: "{steps.classify.data.reason_code}"}
+        STANDARD_RECONCILIATION: {status: COMPLETED, reason_code: "{steps.classify.data.reason_code}"}
+        WAIT_DOCUMENT:
+          status: WAITING_FOR_DOCUMENT
+          next: assess
+          reason_code: "{steps.classify.data.reason_code}"
+          wait: {event_type: document.received}
+
+  ops_review:
+    type: gate
+    description: Operations Reviewer validates timeline, unapplied funds and no previous refund (SOP-01 §7)
+    role: ops_reviewer
+    sla_hours: 24
+    checklist:
+      - Timeline - payment is after the closure timestamp, not just status CLOSED
+      - Closure statement agrees with Loan Master
+      - Provider settlement confirmed for the full amount
+      - Full amount sits unapplied in closed-loan suspense
+      - No previous, in-flight or chargeback refund
+      - Refund destination is the original payment instrument
+    decisions:
+      RECOMMEND_REFUND:
+        status: REVIEW_REQUIRED
+        next: finance_approval
+        requires: {path: steps.classify.data.outcome, op: eq, value: ELIGIBLE_FOR_REFUND}
+        requires_message: Refund can only be recommended when the policy outcome is ELIGIBLE_FOR_REFUND
+      RECHECK:  {status: RESUMING, next: assess}
+      HOLD:     {status: EXCEPTION, reason_code: OPS_HOLD_RECHECK, comment_required: true}
+      REJECT:   {status: COMPLETED, reason_code: OPS_REJECTED_STANDARD_RECONCILIATION, comment_required: true}
+
+  finance_approval:
+    type: gate
+    description: Finance approval within authority (SOP-02 §4); approver must differ from ops reviewer
+    role: finance_approver
+    level_from: steps.classify.data.derived.approval_level
+    level_table: approval_matrix
+    segregation_from: [ops_review]
+    sla_hours: 24
+    decisions:
+      APPROVE: {status: RESUMING, next: execute_refund}
+      REJECT:  {status: EXCEPTION, reason_code: FINANCE_REJECTED, comment_required: true}
+
+  execute_refund:
+    type: phase
+    description: Submit the approved refund exactly once (idempotency key = case key)
+    steps:
+      - id: refund_submit
+        agent: api_action
+        stage: EXECUTING
+        params:
+          source: refund_create
+          idempotency_key: "REFUND:{case_key}"
+          body:
+            txn_ref: "{canonical.txn_id}"
+            amount: "{canonical.amount}"
+            currency: "{canonical.currency}"
+            destination: "{canonical.provider_ref}"
+            approval_ref: "{correlation_id}:finance_approval"
+    then:
+      status: WAITING_FOR_EVENT
+      next: settle_and_verify
+      wait:
+        event_type: refund.status_changed
+        poll: {source: refund_status, until: {path: data.status, op: ne, value: PENDING}}
+
+  settle_and_verify:
+    type: phase
+    description: Post LMS suspense reversal after settlement, then verify via Evidence + Policy agents
+    steps:
+      - {id: refund_status, agent: fetcher, stage: FETCHING, params: {source: refund_status}}
+      - id: lms_reversal
+        agent: api_action
+        stage: EXECUTING
+        depends_on: [refund_status]
+        when: {path: steps.refund_status.data.status, op: eq, value: SETTLED}
+        params:
+          source: lms_reversal_post
+          idempotency_key: "LMSREV:{case_key}"
+          body:
+            txn_ref: "{canonical.txn_id}"
+            amount: "{steps.refund_status.data.amount}"
+            refund_id: "{steps.refund_status.data.refund_id}"
+      - {id: refunds_after, agent: fetcher, stage: FETCHING, depends_on: [lms_reversal], params: {source: refund_ledger}}
+      - {id: lms_after, agent: fetcher, stage: FETCHING, depends_on: [lms_reversal], params: {source: lms_posting}}
+      - {id: lms_entries_after, agent: fetcher, stage: FETCHING, depends_on: [lms_reversal], params: {source: lms_entries}}
+      - id: normalize_verify
+        agent: normalizer
+        stage: NORMALIZING
+        depends_on: [refunds_after, lms_after, lms_entries_after]
+        params: {schema: verification}
+      - {id: match_verify, agent: matcher, stage: VERIFYING, depends_on: [normalize_verify], params: {comparison_set: verification}}
+      - {id: verify, agent: classifier, stage: VERIFYING, depends_on: [match_verify], params: {ruleset: verification}}
+      - {id: explain_verify, agent: explanation, stage: VERIFYING, depends_on: [verify], params: {decision_step: verify}}
+    route:
+      decision_from: steps.verify.data.outcome
+      outcomes:
+        RESOLVED:    {status: COMPLETED, reason_code: "{steps.verify.data.reason_code}"}
+        FAILED:      {status: EXCEPTION, reason_code: "{steps.verify.data.reason_code}"}
+        UNCONFIRMED: {status: EXCEPTION, reason_code: "{steps.verify.data.reason_code}"}
+        PENDING:
+          status: WAITING_FOR_EVENT
+          next: settle_and_verify
+          wait:
+            event_type: refund.status_changed
+            poll: {source: refund_status, until: {path: data.status, op: ne, value: PENDING}}

@@ -1,0 +1,16 @@
+decision_steps: [classify]
+exception:                 # which runs are exception cases (Cases & exceptions view)
+  type: "{reason_code}"
+  opened_when: {path: steps.classify.data.outcome, op: in, value: [EXCEPTION, MANUAL_REVIEW, CLOSED_LOAN_PAYMENT]}
+  closed_statuses: [COMPLETED]
+business_outcomes:
+  - {when: {status: COMPLETED}, outcome: MATCHED}
+  - {when: {status: EXCEPTION}, outcome: EXCEPTION}
+  - {when: {status: REVIEW_REQUIRED}, outcome: MANUAL_REVIEW}
+  - {when: {status: TECHNICAL_ERROR}, outcome: TECHNICAL_ERROR}
+next_actions:
+  PAYMENT_AFTER_LOAN_CLOSURE: {type: HANDED_TO_CLOSED_LOAN_WORKFLOW, owner: closed_loan_exceptions, due_within_hours: 24, instructions: Payment received on a closed loan; handed to the closed_loan_payment exception workflow (see linked case).}
+  ALL_FIELDS_MATCH: {type: NONE, owner: none, instructions: Reconciled.}
+  "REVIEW_REQUIRED:recon_review": {type: MANUAL_REVIEW, owner: ops_reviewer, due_within_hours: 24, instructions: Locate the missing posting or confirm.}
+  WRONG_CURRENCY: {type: CORRECT_POSTING, owner: reconciliation_team, due_within_hours: 24, instructions: LMS posted in a different currency than the provider; correct the posting.}
+  EXCEPTION: {type: INVESTIGATE, owner: reconciliation_team, due_within_hours: 24, instructions: Investigate field mismatch.}

@@ -1,0 +1,17 @@
+sources:
+  external_payment:
+    adapter: api
+    config: {service: payment_provider, method: GET, path: "/payments/{p.txn_id}"}
+    params: {txn_id: "{input.txn_id}"}
+  lms_posting:
+    adapter: db
+    config:
+      table: lms_postings
+      query: "SELECT txn_ref, loan_id, amount, currency, posting_status FROM lms_postings WHERE txn_ref = :txn_ref"
+    params: {txn_ref: "{input.txn_id}"}
+  loan_master:
+    adapter: db
+    config:
+      table: loan_master
+      query: "SELECT loan_id, status, effective_closure_date, closed_at FROM loan_master WHERE loan_id = :loan_id"
+    params: {loan_id: "{steps.payment.data.loan_ref}"}
