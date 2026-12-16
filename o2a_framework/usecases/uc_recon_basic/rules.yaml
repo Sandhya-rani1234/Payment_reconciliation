@@ -1,0 +1,30 @@
+version: RECON-RULES-0.1.0
+comparisons:
+  recon:
+    - {id: txn_ref, left: canonical.txn_id, right: canonical.lms_txn_ref, op: eq}
+    - {id: loan_id, left: canonical.loan_id, right: canonical.lms_loan_id, op: eq_ci}
+    - {id: amount, left: canonical.amount, right: canonical.lms_amount, op: abs_tol, tolerance: "0.00", tolerance_approved: false}
+    - {id: currency, left: canonical.currency, right: canonical.lms_currency, op: eq}
+rulesets:
+  recon:
+    unknown_outcome: {outcome: MANUAL_REVIEW, reason_code: AMBIGUOUS_OR_MISSING}
+    rules:
+      - {id: M0, sop_ref: RECON §2, description: Both records present, check: {path: steps.completeness.data.complete, op: eq, value: true},
+         on_fail: {outcome: MANUAL_REVIEW, reason_code: MISSING_POSTING}}
+      - id: MC
+        sop_ref: RECON §2.1 / SOP-01
+        description: Payment is not on a loan that was already closed
+        check:
+          any:
+            - {path: canonical.loan_status, op: ne, value: CLOSED}
+            - {path: canonical.paid_at, op: on_or_before, value_path: canonical.closed_at}
+        on_fail: {outcome: CLOSED_LOAN_PAYMENT, reason_code: PAYMENT_AFTER_LOAN_CLOSURE}
+      - {id: M1, sop_ref: RECON §3, description: Transaction reference matches, check: {path: comparisons.txn_ref, op: match},
+         on_fail: {outcome: EXCEPTION, reason_code: REFERENCE_MISMATCH}}
+      - {id: M2, sop_ref: RECON §3, description: Loan matches, check: {path: comparisons.loan_id, op: match},
+         on_fail: {outcome: EXCEPTION, reason_code: WRONG_LOAN}}
+      - {id: M3, sop_ref: RECON §3, description: Amount matches, check: {path: comparisons.amount, op: match},
+         on_fail: {outcome: EXCEPTION, reason_code: AMOUNT_MISMATCH}}
+      - {id: M4, sop_ref: RECON §3, description: Currency matches, check: {path: comparisons.currency, op: match},
+         on_fail: {outcome: EXCEPTION, reason_code: WRONG_CURRENCY}}
+    default: {outcome: MATCHED, reason_code: ALL_FIELDS_MATCH}

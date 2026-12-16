@@ -1,0 +1,14 @@
+schemas:
+  recon:
+    fields:
+      txn_id:       {type: str, from: steps.payment.data.txn_id}
+      loan_id:      {type: str, upper: true, from: steps.payment.data.loan_ref}
+      amount:       {type: decimal, from: steps.payment.data.amount}
+      currency:     {type: str, upper: true, from: steps.payment.data.currency}
+      lms_txn_ref:  {type: str, from: steps.lms.data.txn_ref}
+      lms_loan_id:  {type: str, upper: true, from: steps.lms.data.loan_id}
+      lms_amount:   {type: decimal, from: steps.lms.data.amount}
+      lms_currency: {type: str, upper: true, from: steps.lms.data.currency}
+      paid_at:      {type: datetime, from: steps.payment.data.paid_at}
+      loan_status:  {type: str, upper: true, from: steps.loan.data.status}
+      closed_at:    {type: datetime, from: steps.loan.data.closed_at}
