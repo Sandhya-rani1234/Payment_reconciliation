@@ -326,10 +326,12 @@
                             <p id="operationsDecisionRouting" class="form-help" role="status"></p>
                             <fieldset id="refundChecks" class="check-list">
                                 <legend>Verification checks (all required for refund recommendation)</legend>
-                                <label><input id="closureCheck" type="checkbox"> Closure timing verified</label>
-                                <label><input id="settlementCheck" type="checkbox"> Settlement verified</label>
-                                <label><input id="suspenseCheck" type="checkbox"> Suspense account verified</label>
-                                <label><input id="refundCheck" type="checkbox"> Previous refund checked</label>
+                                <label><input id="closureCheck" type="checkbox"> Loan status and payment-after-closure timing verified</label>
+                                <label><input id="closureStatementCheck" type="checkbox"> Closure statement agrees with Loan Master</label>
+                                <label><input id="settlementCheck" type="checkbox"> Provider settlement verified</label>
+                                <label><input id="suspenseCheck" type="checkbox"> Full amount held in closed-loan suspense</label>
+                                <label><input id="refundCheck" type="checkbox"> No previous, pending or chargeback refund</label>
+                                <label><input id="refundDestinationCheck" type="checkbox"> Original payment instrument verified as refund destination</label>
                                 <label><input id="sopCheck" type="checkbox"> SOP reviewed</label>
                             </fieldset>
                             <div id="refundAmountFields" class="inline-form">

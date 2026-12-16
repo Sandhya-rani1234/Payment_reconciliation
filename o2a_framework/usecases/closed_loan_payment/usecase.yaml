@@ -1,0 +1,28 @@
+# Use-case manifest (plan section 5, step 1: Define)
+id: closed_loan_payment
+name: Payment after loan closure (UC-RECON exception)
+version: 1.0.0
+owner: Loan Operations - Closed-Loan Exceptions (exception owner)
+description: >
+  Detect a payment received after a loan's effective closure, decide with evidence whether the funds
+  need an approved refund, route through Ops Reviewer and Finance Approver gates, execute the refund
+  exactly once and close only after settlement and LMS ledger verification. Synthetic data only.
+trigger:
+  types: [scheduler, manual_form, event]
+  input_schema:
+    txn_id: {type: str, required: true, pattern: "^TX-\\d{4,}$"}
+case_key: "CLP:{input.txn_id}"
+batch: {source: payment_feed, input: {txn_id: "{row.txn_id}"}, max_concurrency: 4}
+files:
+  sources: sources.yaml
+  schema: schema.yaml
+  workflow: workflow.yaml
+  rules: rules.yaml
+  outputs: outputs.yaml
+sla_hours: {ops_review: 24, finance_approval: 24, refund_settlement: 72, document_wait: 48}
+output_states: [COMPLETED, REVIEW_REQUIRED, WAITING_FOR_DOCUMENT, WAITING_FOR_EVENT, EXCEPTION, TECHNICAL_ERROR]
+explicit_unknowns:
+  - Real source-of-record field mappings for Loan Master, LMS and the provider are not confirmed (mock adapters used).
+  - Approval limits (L1/L2/L3) are synthetic and need Finance sign-off.
+  - Amount tolerance is 0.00 and NOT approved; any non-zero tolerance needs owner approval.
+  - Refund destination rule (original instrument) needs Treasury confirmation.

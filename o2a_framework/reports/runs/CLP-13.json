@@ -1,0 +1,23 @@
+{
+ "id": "CLP-13",
+ "label": "negative",
+ "title": "Invalid trigger input rejected by schema validation",
+ "correlation_id": null,
+ "passed": true,
+ "log": [
+  {
+   "step": {
+    "start": {
+     "txn_id": "ABC"
+    },
+    "expect_error": 422
+   },
+   "observed": {
+    "error": 422
+   }
+  }
+ ],
+ "final": null,
+ "error": null,
+ "duration_ms": 0
+}

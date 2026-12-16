@@ -6,6 +6,7 @@ from google.adk.events import Event, EventActions
 from google.genai import types
 
 from app.services.rule_engine_service import (
+    RULES_VERSION,
     evaluate_reconciliation_rules,
 )
 
@@ -47,7 +48,7 @@ class RuleEngineAgent(BaseAgent):
 
             state_delta = {
                 "rule_results": rule_results,
-                "rules_version": "1.0",
+                "rules_version": RULES_VERSION,
                 "current_stage": "RULES_EVALUATED",
                 "checkpoint": "RULES_EVALUATED",
                 "status": "RUNNING",

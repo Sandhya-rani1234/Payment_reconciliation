@@ -6,6 +6,8 @@ ACTIVE_CASE_STATUSES = {
     CaseStatus.UNDER_REVIEW.value,
     CaseStatus.WAITING_FOR_INFORMATION.value,
     CaseStatus.PENDING_FINANCE_APPROVAL.value,
+    CaseStatus.CORRECTION_IN_PROGRESS.value,
+    CaseStatus.PENDING_VERIFICATION.value,
     CaseStatus.ESCALATED.value,
 }
 
@@ -263,7 +265,7 @@ def case_status_filter(message: str) -> tuple[set[str] | None, str]:
         ("escalated", {CaseStatus.ESCALATED.value}, "escalated"),
         ("resolved", {CaseStatus.RESOLVED.value}, "resolved"),
         ("rejected", {CaseStatus.REJECTED.value}, "rejected"),
-        ("open", {CaseStatus.OPEN.value}, "open"),
+        ("open", ACTIVE_CASE_STATUSES, "active"),
     )
 
     for phrase, statuses, label in requested_statuses:

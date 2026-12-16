@@ -1066,9 +1066,11 @@ document.getElementById("operationsReviewForm").addEventListener("submit", async
     button.disabled = true;
     const checks = {
         closure_timing_verified: document.getElementById("closureCheck").checked,
+        closure_statement_verified: document.getElementById("closureStatementCheck").checked,
         settlement_verified: document.getElementById("settlementCheck").checked,
         suspense_verified: document.getElementById("suspenseCheck").checked,
         previous_refund_checked: document.getElementById("refundCheck").checked,
+        refund_destination_verified: document.getElementById("refundDestinationCheck").checked,
         sop_reviewed: document.getElementById("sopCheck").checked
     };
     const decision = document.getElementById("operationsDecision").value;
@@ -1077,7 +1079,7 @@ document.getElementById("operationsReviewForm").addEventListener("submit", async
     if (decision === "RECOMMEND_REFUND"
         && (!Object.values(checks).every(Boolean) || !recommendedAmount || !currency)) {
         document.getElementById("casesStatus").textContent =
-            "A refund recommendation requires all five checks, an amount, and a currency.";
+            "A refund recommendation requires all seven checks, an amount, and a currency.";
         button.disabled = false;
         return;
     }

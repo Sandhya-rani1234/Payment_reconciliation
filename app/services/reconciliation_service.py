@@ -244,12 +244,14 @@ def reconcile_payments(
             continue
 
         payment_date = parse_date(external.get("payment_date"))
+        loan_status = normalize(loan_records[0].get("Loan Status"))
         loan_closing_date = parse_date(
             loan_records[0].get("Loan_Closing_Date")
         )
 
         if (
-            payment_date is not None
+            loan_status == "CLOSED"
+            and payment_date is not None
             and loan_closing_date is not None
             and payment_date > loan_closing_date
         ):
@@ -257,7 +259,7 @@ def reconcile_payments(
                 "transaction_id": transaction_id,
                 "loan_id": loan_id,
                 "customer_id": customer_id,
-                "status": "PAYMENT_AFTER_LOAN_CLOSING_DATE",
+                "status": "PAYMENT_AFTER_LOAN_CLOSURE",
                 "reason": "Payment date is after the loan closing date.",
                 "payment_date": payment_date.isoformat(),
                 "loan_closing_date": loan_closing_date.isoformat(),

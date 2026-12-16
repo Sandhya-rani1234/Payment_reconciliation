@@ -1,0 +1,45 @@
+# Canonical schemas (plan section 5, step 2: Model). The normalizer builds Pydantic models from these.
+schemas:
+  assessment:
+    fields:
+      txn_id:                     {type: str, from: steps.payment.data.txn_id}
+      loan_id:                    {type: str, upper: true, from: [steps.loan.data.loan_id, steps.payment.data.loan_ref]}
+      amount:                     {type: decimal, from: steps.payment.data.amount}
+      currency:                   {type: str, upper: true, from: steps.payment.data.currency}
+      paid_at:                    {type: datetime, from: steps.payment.data.paid_at}
+      payment_status:             {type: str, from: steps.payment.data.payment_status}
+      payment_channel:            {type: str, from: steps.payment.data.channel}
+      provider_ref:               {type: str, from: steps.payment.data.provider_ref}
+      settlement_status:          {type: str, upper: true, from: steps.settlement.data.status}
+      settled_amount:             {type: decimal, from: steps.settlement.data.settled_amount}
+      loan_status:                {type: str, upper: true, from: steps.loan.data.status}
+      effective_closure_date:     {type: date, from: steps.loan.data.effective_closure_date}
+      closed_at:                  {type: datetime, from: steps.loan.data.closed_at}
+      doc_loan_id:                {type: str, upper: true, from: steps.closure_extract.data.values.loan_id}
+      doc_effective_closure_date: {type: date, from: steps.closure_extract.data.values.effective_closure_date}
+      document_version:           {type: str, from: steps.closure_extract.data.document_version}
+      lms_txn_ref:                {type: str, from: steps.lms.data.txn_ref}
+      lms_loan_id:                {type: str, upper: true, from: steps.lms.data.loan_id}
+      lms_amount:                 {type: decimal, from: steps.lms.data.amount}
+      lms_currency:               {type: str, upper: true, from: steps.lms.data.currency}
+      posting_status:             {type: str, upper: true, from: steps.lms.data.posting_status}
+      suspense_account:           {type: str, from: steps.lms.data.suspense_account}
+      unapplied_amount:           {type: decimal, from: steps.lms.data.unapplied_amount}
+      active_refund_count:
+        type: int
+        aggregate: {from: steps.refunds.data, count_where: {path: status, op: in, value: [PENDING, SETTLED]}}
+  verification:
+    fields:
+      refund_id:                  {type: str, from: steps.refund_status.data.refund_id}
+      refund_status:              {type: str, upper: true, from: steps.refund_status.data.status}
+      refund_amount:              {type: decimal, from: steps.refund_status.data.amount}
+      refund_failure_reason:      {type: str, from: steps.refund_status.data.failure_reason}
+      approved_amount:            {type: decimal, from: steps.refund_submit.data.amount}
+      active_refund_count_after:
+        type: int
+        aggregate: {from: steps.refunds_after.data, count_where: {path: status, op: in, value: [PENDING, SETTLED]}}
+      reversal_count:
+        type: int
+        aggregate: {from: steps.lms_entries_after.data, count_where: {path: entry_type, op: eq, value: SUSPENSE_REVERSAL_REFUND}}
+      unapplied_after:            {type: decimal, from: steps.lms_after.data.unapplied_amount}
+      posting_status_after:       {type: str, from: steps.lms_after.data.posting_status}

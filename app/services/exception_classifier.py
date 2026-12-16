@@ -38,6 +38,12 @@ EXCEPTION_RULES = {
         "priority": "HIGH",
         "action": "Investigate the LMS posting and locate the corresponding external payment evidence.",
     },
+    "PAYMENT_AFTER_LOAN_CLOSURE": {
+        "category": "CLOSED_LOAN_PAYMENT",
+        "priority": "HIGH",
+        "action": "Verify loan closure, payment date, settlement, and refund eligibility. Do not initiate an automatic refund.",
+    },
+    # Backward compatibility for older reconciliation result files.
     "PAYMENT_AFTER_LOAN_CLOSING_DATE": {
         "category": "CLOSED_LOAN_PAYMENT",
         "priority": "HIGH",

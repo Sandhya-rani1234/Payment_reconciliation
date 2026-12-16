@@ -1,11 +1,12 @@
 
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.schemas.run_state import RuleEvaluation
 
 
-RULES_VERSION = "1.0"
+RULES_VERSION = "1.1"
 
 
 def make_evaluation(
@@ -36,6 +37,22 @@ def safe_decimal(value: Any) -> Decimal | None:
         return amount
 
     except (InvalidOperation, TypeError, ValueError):
+        return None
+
+
+def safe_datetime(value: Any) -> datetime | None:
+    """Parse canonical ISO dates and normalize timezone-aware values to UTC."""
+    if value is None or str(value).strip() == "":
+        return None
+
+    try:
+        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(
+            str(value).strip().replace("Z", "+00:00")
+        )
+        if parsed.tzinfo is not None:
+            return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+        return parsed
+    except (TypeError, ValueError):
         return None
 
 
@@ -239,6 +256,42 @@ def evaluate_reconciliation_rules(
     evaluations.append(
         make_evaluation(
             "RECON-008",
+            result,
+            rationale,
+            payment_refs + loan_refs,
+        )
+    )
+
+    # RULE 009: A payment received after a confirmed loan closure is a
+    # dedicated business exception. Do not infer closure from a date alone:
+    # Loan Master must explicitly report CLOSED. Missing dates are UNKNOWN.
+    if loan is None:
+        result = "UNKNOWN"
+        rationale = "LOAN_CLOSURE_EVIDENCE_MISSING"
+    else:
+        loan_status = str(loan.get("loan_status") or "").strip().upper()
+        closing_date = safe_datetime(loan.get("loan_closing_date"))
+        payment_dates = [
+            safe_datetime(payment.get("payment_date"))
+            for payment in payments
+        ]
+
+        if loan_status != "CLOSED":
+            result = "PASS"
+            rationale = "LOAN_NOT_CONFIRMED_CLOSED"
+        elif len(payments) != 1 or closing_date is None or payment_dates[0] is None:
+            result = "UNKNOWN"
+            rationale = "POST_CLOSURE_DATE_EVIDENCE_INCOMPLETE"
+        elif payment_dates[0] > closing_date:
+            result = "FAIL"
+            rationale = "PAYMENT_AFTER_LOAN_CLOSURE"
+        else:
+            result = "PASS"
+            rationale = "PAYMENT_ON_OR_BEFORE_LOAN_CLOSURE"
+
+    evaluations.append(
+        make_evaluation(
+            "RECON-009",
             result,
             rationale,
             payment_refs + loan_refs,

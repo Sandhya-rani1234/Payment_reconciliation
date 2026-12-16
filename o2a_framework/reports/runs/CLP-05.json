@@ -1,0 +1,910 @@
+{
+ "id": "CLP-05",
+ "label": "exception",
+ "title": "Finance rejects -> EXCEPTION, ops to recheck or escalate",
+ "correlation_id": "COR-4B18F19C0536",
+ "passed": true,
+ "log": [
+  {
+   "step": {
+    "start": {
+     "txn_id": "TX-9005"
+    }
+   },
+   "observed": {
+    "status": "REVIEW_REQUIRED",
+    "reason_code": "PAID_AFTER_CLOSURE_REFUND_ELIGIBLE",
+    "correlation_id": "COR-4B18F19C0536"
+   }
+  },
+  {
+   "step": {
+    "decide": {
+     "gate": "ops_review",
+     "actor": "ops.reviewer@o2a",
+     "decision": "RECOMMEND_REFUND"
+    }
+   },
+   "observed": {
+    "status": "REVIEW_REQUIRED"
+   }
+  },
+  {
+   "step": {
+    "decide": {
+     "gate": "finance_approval",
+     "actor": "fin.approver@o2a",
+     "decision": "REJECT"
+    },
+    "expect_error": 422
+   },
+   "observed": {
+    "error": 422,
+    "message": "a comment is required for REJECT"
+   }
+  },
+  {
+   "step": {
+    "decide": {
+     "gate": "finance_approval",
+     "actor": "fin.approver@o2a",
+     "decision": "REJECT",
+     "comment": "Open fee dispute; offset first"
+    }
+   },
+   "observed": {
+    "status": "EXCEPTION"
+   }
+  },
+  {
+   "step": {
+    "expect": {
+     "status": "EXCEPTION",
+     "reason_code": "FINANCE_REJECTED",
+     "next_action": "OPS_RECHECK_OR_ESCALATE"
+    }
+   },
+   "observed": {
+    "status": "EXCEPTION",
+    "reason_code": "FINANCE_REJECTED",
+    "business_outcome": "EXCEPTION",
+    "next_action": "OPS_RECHECK_OR_ESCALATE",
+    "approvals": 2,
+    "exception_type": "PAYMENT_AFTER_LOAN_CLOSURE",
+    "exception_state": "OPEN"
+   }
+  }
+ ],
+ "final": {
+  "contract_version": "1.0",
+  "correlation_id": "COR-4B18F19C0536",
+  "case_key": "CLP:TX-9005",
+  "use_case": "closed_loan_payment",
+  "use_case_version": "1.0.0",
+  "rule_version": "CLP-RULES-1.0.0",
+  "status": "EXCEPTION",
+  "business_outcome": "EXCEPTION",
+  "reason_code": "FINANCE_REJECTED",
+  "next_action": {
+   "type": "OPS_RECHECK_OR_ESCALATE",
+   "owner": "ops_reviewer",
+   "instructions": "Finance rejected the refund; review the rejection reason, then recheck or escalate.",
+   "due_within_hours": 24
+  },
+  "canonical": {
+   "txn_id": "TX-9005",
+   "loan_id": "LN-9005",
+   "amount": "450.00",
+   "currency": "USD",
+   "paid_at": "2026-12-11T16:45:00+05:30",
+   "payment_status": "SUCCESS",
+   "payment_channel": "ACH",
+   "provider_ref": "PRV-77005",
+   "settlement_status": "SETTLED",
+   "settled_amount": "450.00",
+   "loan_status": "CLOSED",
+   "effective_closure_date": "2026-12-02",
+   "closed_at": "2026-12-02T18:00:00+05:30",
+   "doc_loan_id": "LN-9005",
+   "doc_effective_closure_date": "2026-12-02",
+   "document_version": "sha256:8700c32d75e7",
+   "lms_txn_ref": "TX-9005",
+   "lms_loan_id": "LN-9005",
+   "lms_amount": "450.00",
+   "lms_currency": "USD",
+   "posting_status": "SUSPENSE",
+   "suspense_account": "SUSP-2100-CLOSEDLOAN",
+   "unapplied_amount": "450.00",
+   "active_refund_count": 0
+  },
+  "field_comparisons": [
+   {
+    "id": "closure_date_doc_vs_master",
+    "description": "Closure statement date equals Loan Master effective closure date",
+    "left_path": "canonical.doc_effective_closure_date",
+    "right_path": "canonical.effective_closure_date",
+    "left": "2026-12-02",
+    "right": "2026-12-02",
+    "op": "eq",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "loan_id_doc_vs_master",
+    "description": "Closure statement loan id equals Loan Master",
+    "left_path": "canonical.doc_loan_id",
+    "right_path": "canonical.loan_id",
+    "left": "LN-9005",
+    "right": "LN-9005",
+    "op": "eq_ci",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "amount_payment_vs_settlement",
+    "description": "Provider settled amount equals paid amount",
+    "left_path": "canonical.amount",
+    "right_path": "canonical.settled_amount",
+    "left": "450.00",
+    "right": "450.00",
+    "op": "abs_tol",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "txn_payment_vs_lms",
+    "description": "LMS posting references the provider transaction",
+    "left_path": "canonical.txn_id",
+    "right_path": "canonical.lms_txn_ref",
+    "left": "TX-9005",
+    "right": "TX-9005",
+    "op": "eq",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "loan_payment_vs_lms",
+    "description": "LMS posting is on the same loan",
+    "left_path": "canonical.loan_id",
+    "right_path": "canonical.lms_loan_id",
+    "left": "LN-9005",
+    "right": "LN-9005",
+    "op": "eq_ci",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "amount_payment_vs_lms",
+    "description": "LMS posted amount equals paid amount",
+    "left_path": "canonical.amount",
+    "right_path": "canonical.lms_amount",
+    "left": "450.00",
+    "right": "450.00",
+    "op": "abs_tol",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "currency_payment_vs_lms",
+    "description": "LMS posting currency equals payment currency",
+    "left_path": "canonical.currency",
+    "right_path": "canonical.lms_currency",
+    "left": "USD",
+    "right": "USD",
+    "op": "eq",
+    "tolerance": 0,
+    "result": "MATCH"
+   }
+  ],
+  "rule_trace": [
+   {
+    "rule_id": "R0",
+    "sop_ref": "SOP-01 \u00a75.1",
+    "description": "Mandatory sources returned (payment, settlement, Loan Master, LMS posting, refund ledger)",
+    "outcome": "PASS",
+    "detail": "steps.completeness.data.complete=True",
+    "inputs": {
+     "steps.completeness.data.complete": true
+    }
+   },
+   {
+    "rule_id": "R1",
+    "sop_ref": "SOP-01 \u00a75.2",
+    "description": "Loan status is CLOSED (necessary, not sufficient)",
+    "outcome": "PASS",
+    "detail": "canonical.loan_status=CLOSED",
+    "inputs": {
+     "canonical.loan_status": "CLOSED"
+    }
+   },
+   {
+    "rule_id": "R2",
+    "sop_ref": "SOP-01 \u00a75.3",
+    "description": "Closure statement is on file",
+    "outcome": "PASS",
+    "detail": "steps.closure_doc.status=OK",
+    "inputs": {
+     "steps.closure_doc.status": "OK"
+    }
+   },
+   {
+    "rule_id": "R3",
+    "sop_ref": "SOP-01 \u00a75.3",
+    "description": "Closure statement agrees with Loan Master (loan and effective closure date)",
+    "outcome": "PASS",
+    "detail": "comparisons.loan_id_doc_vs_master=MATCH, comparisons.closure_date_doc_vs_master=MATCH",
+    "inputs": {
+     "comparisons.loan_id_doc_vs_master": "MATCH",
+     "comparisons.closure_date_doc_vs_master": "MATCH"
+    }
+   },
+   {
+    "rule_id": "R4",
+    "sop_ref": "SOP-01 \u00a75.4",
+    "description": "Payment was made after the closure timestamp",
+    "outcome": "PASS",
+    "detail": "canonical.paid_at=2026-12-11T16:45:00+05:30, canonical.closed_at=2026-12-02T18:00:00+05:30",
+    "inputs": {
+     "canonical.paid_at": "2026-12-11T16:45:00+05:30",
+     "canonical.closed_at": "2026-12-02T18:00:00+05:30"
+    }
+   },
+   {
+    "rule_id": "R5",
+    "sop_ref": "SOP-01 \u00a75.5",
+    "description": "Provider settlement confirmed",
+    "outcome": "PASS",
+    "detail": "canonical.settlement_status=SETTLED",
+    "inputs": {
+     "canonical.settlement_status": "SETTLED"
+    }
+   },
+   {
+    "rule_id": "R6",
+    "sop_ref": "SOP-01 \u00a75.5",
+    "description": "Settled amount equals paid amount (tolerance 0.00, unapproved)",
+    "outcome": "PASS",
+    "detail": "comparisons.amount_payment_vs_settlement=MATCH",
+    "inputs": {
+     "comparisons.amount_payment_vs_settlement": "MATCH"
+    }
+   },
+   {
+    "rule_id": "R7",
+    "sop_ref": "SOP-02 \u00a75.1",
+    "description": "No previous or in-flight refund for this transaction",
+    "outcome": "PASS",
+    "detail": "canonical.active_refund_count=0",
+    "inputs": {
+     "canonical.active_refund_count": 0
+    }
+   },
+   {
+    "rule_id": "R8",
+    "sop_ref": "SOP-01 \u00a75.6",
+    "description": "LMS posting matches the payment (transaction, loan, amount, currency)",
+    "outcome": "PASS",
+    "detail": "comparisons.txn_payment_vs_lms=MATCH, comparisons.loan_payment_vs_lms=MATCH, comparisons.amount_payment_vs_lms=MATCH, comparisons.currency_payment_vs_lms=MATCH",
+    "inputs": {
+     "comparisons.txn_payment_vs_lms": "MATCH",
+     "comparisons.loan_payment_vs_lms": "MATCH",
+     "comparisons.amount_payment_vs_lms": "MATCH",
+     "comparisons.currency_payment_vs_lms": "MATCH"
+    }
+   },
+   {
+    "rule_id": "R9",
+    "sop_ref": "SOP-01 \u00a75.6",
+    "description": "Full amount is held unapplied in closed-loan suspense",
+    "outcome": "PASS",
+    "detail": "canonical.posting_status=SUSPENSE, canonical.unapplied_amount=450.00, canonical.amount=450.00",
+    "inputs": {
+     "canonical.posting_status": "SUSPENSE",
+     "canonical.unapplied_amount": "450.00",
+     "canonical.amount": "450.00"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "gate": "ops_review",
+    "decision": "RECOMMEND_REFUND",
+    "actor": "ops.reviewer@o2a",
+    "role": "ops_reviewer",
+    "level": null,
+    "comment": "",
+    "checklist": {},
+    "simulated": true,
+    "at": "2026-12-16T07:34:37.561+00:00"
+   },
+   {
+    "gate": "finance_approval",
+    "decision": "REJECT",
+    "actor": "fin.approver@o2a",
+    "role": "finance_approver",
+    "level": "L1",
+    "comment": "Open fee dispute; offset first",
+    "checklist": {},
+    "simulated": true,
+    "at": "2026-12-16T07:34:37.569+00:00"
+   }
+  ],
+  "evidence_refs": [
+   {
+    "ref_id": "COR-4B18F19C0536:provider_settlement:1797406477517",
+    "source": "provider_settlement",
+    "locator": "payment_provider:GET /settlements/TX-9005",
+    "version": null,
+    "content_hash": "8915f8ca10676be7",
+    "fetched_at": "2026-12-16T07:34:37.517+00:00"
+   },
+   {
+    "ref_id": "COR-4B18F19C0536:lms_posting:1797406477522",
+    "source": "lms_posting",
+    "locator": "lms_postings?txn_ref=TX-9005",
+    "version": null,
+    "content_hash": "b19b82d97381283e",
+    "fetched_at": "2026-12-16T07:34:37.522+00:00"
+   },
+   {
+    "ref_id": "COR-4B18F19C0536:external_payment:1797406477524",
+    "source": "external_payment",
+    "locator": "payment_provider:GET /payments/TX-9005",
+    "version": null,
+    "content_hash": "4d59b178570a1676",
+    "fetched_at": "2026-12-16T07:34:37.524+00:00"
+   },
+   {
+    "ref_id": "COR-4B18F19C0536:refund_ledger:1797406477526",
+    "source": "refund_ledger",
+    "locator": "refund_ledger?txn_ref=TX-9005",
+    "version": null,
+    "content_hash": "4f53cda18c2baa0c",
+    "fetched_at": "2026-12-16T07:34:37.526+00:00"
+   },
+   {
+    "ref_id": "COR-4B18F19C0536:loan_master:1797406477529",
+    "source": "loan_master",
+    "locator": "loan_master?loan_id=LN-9005",
+    "version": "3",
+    "content_hash": "b07d468edaab03b2",
+    "fetched_at": "2026-12-16T07:34:37.529+00:00"
+   },
+   {
+    "ref_id": "COR-4B18F19C0536:closure_statement:1797406477533",
+    "source": "closure_statement",
+    "locator": "file://closure_statement_LN-9005.pdf",
+    "version": "sha256:8700c32d75e7",
+    "content_hash": "c086048a6a2bdc51",
+    "fetched_at": "2026-12-16T07:34:37.533+00:00"
+   }
+  ],
+  "explanation": {
+   "text": "Outcome ELIGIBLE_FOR_REFUND (PAID_AFTER_CLOSURE_REFUND_ELIGIBLE) under rules CLP-RULES-1.0.0. Checks passed: R0, R1, R2, R3, R4, R5, R6, R7, R8, R9. A human reviewer must confirm against the attached evidence.",
+   "model": "mock-explainer (labeled)",
+   "decides": false
+  },
+  "execution_history": [
+   {
+    "at": "2026-12-16T07:34:37.503+00:00",
+    "status": "RECEIVED",
+    "node": null,
+    "by": "test_pack"
+   },
+   {
+    "at": "2026-12-16T07:34:37.508+00:00",
+    "status": "FETCHING",
+    "node": "assess",
+    "by": "payment"
+   },
+   {
+    "at": "2026-12-16T07:34:37.535+00:00",
+    "status": "NORMALIZING",
+    "node": "assess",
+    "by": "closure_extract"
+   },
+   {
+    "at": "2026-12-16T07:34:37.543+00:00",
+    "status": "EVALUATING",
+    "node": "assess",
+    "by": "match"
+   },
+   {
+    "at": "2026-12-16T07:34:37.553+00:00",
+    "status": "REVIEW_REQUIRED",
+    "node": "ops_review",
+    "by": "DecisionRouter"
+   },
+   {
+    "at": "2026-12-16T07:34:37.562+00:00",
+    "status": "REVIEW_REQUIRED",
+    "node": "finance_approval",
+    "by": "ops.reviewer@o2a"
+   },
+   {
+    "at": "2026-12-16T07:34:37.570+00:00",
+    "status": "EXCEPTION",
+    "node": null,
+    "by": "fin.approver@o2a"
+   }
+  ],
+  "technical_error": null,
+  "pending_gate": null,
+  "exception": {
+   "type": "PAYMENT_AFTER_LOAN_CLOSURE",
+   "state": "OPEN",
+   "opened_at": "2026-12-16T07:34:37.553+00:00",
+   "handed_to": null
+  },
+  "links": []
+ },
+ "error": null,
+ "duration_ms": 74,
+ "audit": [
+  {
+   "seq": 1,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "run.received",
+   "details": {
+    "trigger": "test_pack",
+    "input": {
+     "txn_id": "TX-9005"
+    },
+    "use_case_version": "1.0.0",
+    "rule_version": "CLP-RULES-1.0.0",
+    "runtime": "google-adk"
+   },
+   "at": "2026-12-16T07:34:37.505+00:00",
+   "prev_hash": "GENESIS",
+   "hash": "38fbe233f3e4fdd1090ebe35ef749bb4b77d1996e2398fc434210754788c7a6f"
+  },
+  {
+   "seq": 2,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "RECEIVED",
+    "to": "FETCHING",
+    "node": "assess",
+    "by": "payment"
+   },
+   "at": "2026-12-16T07:34:37.508+00:00",
+   "prev_hash": "38fbe233f3e4fdd1090ebe35ef749bb4b77d1996e2398fc434210754788c7a6f",
+   "hash": "29e6fd417802e90dcad822856001b1987621c8a583900a3e0047e2b977f9dcbf"
+  },
+  {
+   "seq": 3,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "fetcher:settlement",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 0,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-4B18F19C0536:provider_settlement:1797406477517"
+    ],
+    "duration_ms": 6
+   },
+   "at": "2026-12-16T07:34:37.520+00:00",
+   "prev_hash": "29e6fd417802e90dcad822856001b1987621c8a583900a3e0047e2b977f9dcbf",
+   "hash": "678f2d6c255f92e6c133ea15d49357ac172a5a001052186cc1da5bf375c1e4a1"
+  },
+  {
+   "seq": 4,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "fetcher:lms",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 0,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-4B18F19C0536:lms_posting:1797406477522"
+    ],
+    "duration_ms": 10
+   },
+   "at": "2026-12-16T07:34:37.523+00:00",
+   "prev_hash": "678f2d6c255f92e6c133ea15d49357ac172a5a001052186cc1da5bf375c1e4a1",
+   "hash": "0b5daac50c971ff6ffa825aee70e812c475f88444ed2cc88512362f6ceb1cf23"
+  },
+  {
+   "seq": 5,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "fetcher:payment",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 0,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-4B18F19C0536:external_payment:1797406477524"
+    ],
+    "duration_ms": 14
+   },
+   "at": "2026-12-16T07:34:37.525+00:00",
+   "prev_hash": "0b5daac50c971ff6ffa825aee70e812c475f88444ed2cc88512362f6ceb1cf23",
+   "hash": "532cb511720b8359325ebf03db88885252a12b4381186e01b92567f8ae60fe4c"
+  },
+  {
+   "seq": 6,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "fetcher:refunds",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 0,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-4B18F19C0536:refund_ledger:1797406477526"
+    ],
+    "duration_ms": 14
+   },
+   "at": "2026-12-16T07:34:37.527+00:00",
+   "prev_hash": "532cb511720b8359325ebf03db88885252a12b4381186e01b92567f8ae60fe4c",
+   "hash": "2ee12283c07508dd6169afb8242bb9677e7047b8d9b074ddfaf58b01a0194498"
+  },
+  {
+   "seq": 7,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "fetcher:loan",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 1,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-4B18F19C0536:loan_master:1797406477529"
+    ],
+    "duration_ms": 0
+   },
+   "at": "2026-12-16T07:34:37.530+00:00",
+   "prev_hash": "2ee12283c07508dd6169afb8242bb9677e7047b8d9b074ddfaf58b01a0194498",
+   "hash": "6ed76a9353246c77893af3053370228a44f6177851988f25a47cc2832ab020a0"
+  },
+  {
+   "seq": 8,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "fetcher:closure_doc",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 2,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-4B18F19C0536:closure_statement:1797406477533"
+    ],
+    "duration_ms": 1
+   },
+   "at": "2026-12-16T07:34:37.534+00:00",
+   "prev_hash": "6ed76a9353246c77893af3053370228a44f6177851988f25a47cc2832ab020a0",
+   "hash": "86939ac4b91d38a84f3103a2edc6d9e1da51076c935629c4a87fa2d959f1091a"
+  },
+  {
+   "seq": 9,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "FETCHING",
+    "to": "NORMALIZING",
+    "node": "assess",
+    "by": "closure_extract"
+   },
+   "at": "2026-12-16T07:34:37.535+00:00",
+   "prev_hash": "86939ac4b91d38a84f3103a2edc6d9e1da51076c935629c4a87fa2d959f1091a",
+   "hash": "000f00d9fb9a13b93aa5731e89b260e6f66f98a643ee8a7a0eeecd022211740e"
+  },
+  {
+   "seq": 10,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "extractor:closure_extract",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 3,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [
+     "COR-4B18F19C0536:closure_statement:1797406477533"
+    ],
+    "duration_ms": 0
+   },
+   "at": "2026-12-16T07:34:37.538+00:00",
+   "prev_hash": "000f00d9fb9a13b93aa5731e89b260e6f66f98a643ee8a7a0eeecd022211740e",
+   "hash": "e0dae6785809d92719f9a88182a1b836e36b48c400c5be37f9e54dcd0f19dfd3"
+  },
+  {
+   "seq": 11,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "normalizer:normalize",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 4,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 1
+   },
+   "at": "2026-12-16T07:34:37.541+00:00",
+   "prev_hash": "e0dae6785809d92719f9a88182a1b836e36b48c400c5be37f9e54dcd0f19dfd3",
+   "hash": "092d58cf60680eb3d94d1477c82966c28c9587fe2186a00e2f32902f5df0f331"
+  },
+  {
+   "seq": 12,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "completeness:completeness",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 5,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 0
+   },
+   "at": "2026-12-16T07:34:37.542+00:00",
+   "prev_hash": "092d58cf60680eb3d94d1477c82966c28c9587fe2186a00e2f32902f5df0f331",
+   "hash": "e022ed4123f73845ccf0973663c12d5a0f720334ed6c54a492f70b37feaae2c9"
+  },
+  {
+   "seq": 13,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "NORMALIZING",
+    "to": "EVALUATING",
+    "node": "assess",
+    "by": "match"
+   },
+   "at": "2026-12-16T07:34:37.543+00:00",
+   "prev_hash": "e022ed4123f73845ccf0973663c12d5a0f720334ed6c54a492f70b37feaae2c9",
+   "hash": "8aae23c4be698a9a6e8a6866c684c1046252fb9fd759ed8064759620cd52c69d"
+  },
+  {
+   "seq": 14,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "matcher:match",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 5,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 0
+   },
+   "at": "2026-12-16T07:34:37.545+00:00",
+   "prev_hash": "8aae23c4be698a9a6e8a6866c684c1046252fb9fd759ed8064759620cd52c69d",
+   "hash": "4d2e6cdc7c9002ef4b874d5979ff23e83e41d0d511afedf0e56bb4395d79568c"
+  },
+  {
+   "seq": 15,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "classifier:classify",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 6,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 1
+   },
+   "at": "2026-12-16T07:34:37.548+00:00",
+   "prev_hash": "4d2e6cdc7c9002ef4b874d5979ff23e83e41d0d511afedf0e56bb4395d79568c",
+   "hash": "6696b6a430889531821168793875a06a36c1770610f10a0d116e619271c548df"
+  },
+  {
+   "seq": 16,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "explanation:explain",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "assess",
+    "level": 7,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 0
+   },
+   "at": "2026-12-16T07:34:37.550+00:00",
+   "prev_hash": "6696b6a430889531821168793875a06a36c1770610f10a0d116e619271c548df",
+   "hash": "19a197d9338c1a46a5da7b8cdb99cda1c8a18ed2da5890d752f42a81db99382b"
+  },
+  {
+   "seq": 17,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "DecisionRouter",
+   "actor_type": "SYSTEM",
+   "action": "route.selected",
+   "details": {
+    "node": "assess",
+    "decision": "ELIGIBLE_FOR_REFUND",
+    "to_status": "REVIEW_REQUIRED",
+    "next": "ops_review",
+    "reason_code": "{steps.classify.data.reason_code}"
+   },
+   "at": "2026-12-16T07:34:37.553+00:00",
+   "prev_hash": "19a197d9338c1a46a5da7b8cdb99cda1c8a18ed2da5890d752f42a81db99382b",
+   "hash": "6cc0d34f496b75f263b2db98098ad53ef40b1bc4e6059d07a2dfd05a8024a05e"
+  },
+  {
+   "seq": 18,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "EVALUATING",
+    "to": "REVIEW_REQUIRED",
+    "node": "ops_review",
+    "by": "DecisionRouter"
+   },
+   "at": "2026-12-16T07:34:37.554+00:00",
+   "prev_hash": "6cc0d34f496b75f263b2db98098ad53ef40b1bc4e6059d07a2dfd05a8024a05e",
+   "hash": "56e7ac1cf132f8c85bb1e18172d1da76aff51335fd4aa2f6dfc0d178a4e8a988"
+  },
+  {
+   "seq": 19,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "ops.reviewer@o2a",
+   "actor_type": "HUMAN(simulated)",
+   "action": "gate.ops_review.recommend_refund",
+   "details": {
+    "gate": "ops_review",
+    "decision": "RECOMMEND_REFUND",
+    "actor": "ops.reviewer@o2a",
+    "role": "ops_reviewer",
+    "level": null,
+    "comment": "",
+    "checklist": {},
+    "simulated": true,
+    "at": "2026-12-16T07:34:37.561+00:00"
+   },
+   "at": "2026-12-16T07:34:37.561+00:00",
+   "prev_hash": "56e7ac1cf132f8c85bb1e18172d1da76aff51335fd4aa2f6dfc0d178a4e8a988",
+   "hash": "2e390b2e6da1adb0f5aedd275a6c151025fa8cf80fc7b504ec3b7ae2f46d6d88"
+  },
+  {
+   "seq": 20,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "REVIEW_REQUIRED",
+    "to": "REVIEW_REQUIRED",
+    "node": "finance_approval",
+    "by": "ops.reviewer@o2a"
+   },
+   "at": "2026-12-16T07:34:37.562+00:00",
+   "prev_hash": "2e390b2e6da1adb0f5aedd275a6c151025fa8cf80fc7b504ec3b7ae2f46d6d88",
+   "hash": "cab82c8d713fc864ba71e2eaa4a70aed23247bd09c21c933eb798c2f34f2e8ad"
+  },
+  {
+   "seq": 21,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "fin.approver@o2a",
+   "actor_type": "HUMAN(simulated)",
+   "action": "gate.finance_approval.reject",
+   "details": {
+    "gate": "finance_approval",
+    "decision": "REJECT",
+    "actor": "fin.approver@o2a",
+    "role": "finance_approver",
+    "level": "L1",
+    "comment": "Open fee dispute; offset first",
+    "checklist": {},
+    "simulated": true,
+    "at": "2026-12-16T07:34:37.569+00:00"
+   },
+   "at": "2026-12-16T07:34:37.569+00:00",
+   "prev_hash": "cab82c8d713fc864ba71e2eaa4a70aed23247bd09c21c933eb798c2f34f2e8ad",
+   "hash": "d01d698fb4bbf85ef19dbc93f37f94e7affdcd5653082b7ccaf621fd6dbd9299"
+  },
+  {
+   "seq": 22,
+   "correlation_id": "COR-4B18F19C0536",
+   "case_key": "CLP:TX-9005",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "REVIEW_REQUIRED",
+    "to": "EXCEPTION",
+    "node": null,
+    "by": "fin.approver@o2a"
+   },
+   "at": "2026-12-16T07:34:37.570+00:00",
+   "prev_hash": "d01d698fb4bbf85ef19dbc93f37f94e7affdcd5653082b7ccaf621fd6dbd9299",
+   "hash": "67505cfe7d954f7d40a894a00bde7f7804435963cef91127595bb1b8b3e68177"
+  }
+ ],
+ "audit_chain_valid": true,
+ "checkpoints": [
+  {
+   "id": 1,
+   "node": "assess",
+   "status": "EVALUATING",
+   "at": "2026-12-16T07:34:37.551+00:00"
+  },
+  {
+   "id": 2,
+   "node": "ops_review",
+   "status": "REVIEW_REQUIRED",
+   "at": "2026-12-16T07:34:37.556+00:00"
+  },
+  {
+   "id": 3,
+   "node": "ops_review",
+   "status": "REVIEW_REQUIRED",
+   "at": "2026-12-16T07:34:37.558+00:00"
+  },
+  {
+   "id": 4,
+   "node": "finance_approval",
+   "status": "REVIEW_REQUIRED",
+   "at": "2026-12-16T07:34:37.564+00:00"
+  },
+  {
+   "id": 5,
+   "node": "finance_approval",
+   "status": "REVIEW_REQUIRED",
+   "at": "2026-12-16T07:34:37.567+00:00"
+  },
+  {
+   "id": 6,
+   "node": null,
+   "status": "EXCEPTION",
+   "at": "2026-12-16T07:34:37.572+00:00"
+  }
+ ]
+}

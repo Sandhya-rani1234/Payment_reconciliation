@@ -1408,7 +1408,7 @@ def submit_operations_review(case_id, request):
             and not all_checks_passed
         ):
             raise ValueError(
-                "Cannot recommend a refund until all five operations checks pass."
+                "Cannot recommend a refund until all seven operations checks pass."
             )
 
         if (

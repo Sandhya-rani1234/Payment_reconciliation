@@ -363,9 +363,11 @@ class ExceptionWorkflowTests(unittest.TestCase):
         self.cases_file.write_text(json.dumps([case]), encoding="utf-8")
         checks = OperationsChecks(
             closure_timing_verified=True,
+            closure_statement_verified=True,
             settlement_verified=True,
             suspense_verified=True,
             previous_refund_checked=True,
+            refund_destination_verified=True,
             sop_reviewed=True,
         )
         reviewed = case_management_service.submit_operations_review(
@@ -430,9 +432,11 @@ class ExceptionWorkflowTests(unittest.TestCase):
                     decision=OperationsDecision.RECOMMEND_REFUND,
                     checks=OperationsChecks(
                         closure_timing_verified=True,
+                        closure_statement_verified=True,
                         settlement_verified=True,
                         suspense_verified=True,
                         previous_refund_checked=True,
+                        refund_destination_verified=True,
                         sop_reviewed=True,
                     ),
                     comments="All checks passed.",

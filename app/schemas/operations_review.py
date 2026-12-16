@@ -11,9 +11,11 @@ class OperationsDecision(str, Enum):
 
 class OperationsChecks(BaseModel):
     closure_timing_verified: bool
+    closure_statement_verified: bool = False
     settlement_verified: bool
     suspense_verified: bool
     previous_refund_checked: bool
+    refund_destination_verified: bool = False
     sop_reviewed: bool
 
 
