@@ -1,0 +1,35 @@
+cases:
+  - id: REC-01
+    label: positive
+    title: Provider payment matches LMS posting
+    steps:
+      - {start: {txn_id: TX-9002}}
+      - {expect: {status: COMPLETED, reason_code: ALL_FIELDS_MATCH, business_outcome: MATCHED}}
+  - id: REC-02
+    label: exception
+    title: Wrong currency (EUR vs USD)
+    steps:
+      - {start: {txn_id: TX-9011}}
+      - {expect: {status: EXCEPTION, reason_code: WRONG_CURRENCY, next_action: CORRECT_POSTING}}
+  - id: REC-03
+    label: exception
+    title: Missing LMS posting -> manual review
+    steps:
+      - {start: {txn_id: TX-9012}}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: MISSING_POSTING, business_outcome: MANUAL_REVIEW}}
+      - {decide: {gate: recon_review, actor: ops.reviewer@o2a, decision: RAISE_EXCEPTION, comment: No posting found in LMS}}
+      - {expect: {status: EXCEPTION, reason_code: MANUAL_EXCEPTION}}
+  - id: REC-04
+    label: exception
+    title: Payment on a closed loan -> PAYMENT_AFTER_LOAN_CLOSURE, handed to closed-loan workflow
+    steps:
+      - {start: {txn_id: TX-9001}}
+      - {expect: {status: EXCEPTION, reason_code: PAYMENT_AFTER_LOAN_CLOSURE, next_action: HANDED_TO_CLOSED_LOAN_WORKFLOW,
+                  exception_type: PAYMENT_AFTER_LOAN_CLOSURE, exception_state: HANDED_OFF,
+                  linked: {use_case: closed_loan_payment, status: REVIEW_REQUIRED, exception_state: OPEN}}}
+  - id: REC-05
+    label: negative
+    title: Payment made before closure on a now-closed loan is a normal match
+    steps:
+      - {start: {txn_id: TX-9002}}
+      - {expect: {status: COMPLETED, reason_code: ALL_FIELDS_MATCH, exception_type: null}}
