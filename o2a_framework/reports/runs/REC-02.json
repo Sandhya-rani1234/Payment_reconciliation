@@ -1,0 +1,512 @@
+{
+ "id": "REC-02",
+ "label": "exception",
+ "title": "Wrong currency (EUR vs USD)",
+ "correlation_id": "COR-6F5962B7AA91",
+ "passed": true,
+ "log": [
+  {
+   "step": {
+    "start": {
+     "txn_id": "TX-9011"
+    }
+   },
+   "observed": {
+    "status": "EXCEPTION",
+    "reason_code": "WRONG_CURRENCY",
+    "correlation_id": "COR-6F5962B7AA91"
+   }
+  },
+  {
+   "step": {
+    "expect": {
+     "status": "EXCEPTION",
+     "reason_code": "WRONG_CURRENCY",
+     "next_action": "CORRECT_POSTING"
+    }
+   },
+   "observed": {
+    "status": "EXCEPTION",
+    "reason_code": "WRONG_CURRENCY",
+    "business_outcome": "EXCEPTION",
+    "next_action": "CORRECT_POSTING",
+    "approvals": 0,
+    "exception_type": "WRONG_CURRENCY",
+    "exception_state": "OPEN"
+   }
+  }
+ ],
+ "final": {
+  "contract_version": "1.0",
+  "correlation_id": "COR-6F5962B7AA91",
+  "case_key": "RECON:TX-9011",
+  "use_case": "uc_recon_basic",
+  "use_case_version": "0.1.0",
+  "rule_version": "RECON-RULES-0.1.0",
+  "status": "EXCEPTION",
+  "business_outcome": "EXCEPTION",
+  "reason_code": "WRONG_CURRENCY",
+  "next_action": {
+   "type": "CORRECT_POSTING",
+   "owner": "reconciliation_team",
+   "instructions": "LMS posted in a different currency than the provider; correct the posting.",
+   "due_within_hours": 24
+  },
+  "canonical": {
+   "txn_id": "TX-9011",
+   "loan_id": "LN-9011",
+   "amount": "640.00",
+   "currency": "EUR",
+   "lms_txn_ref": "TX-9011",
+   "lms_loan_id": "LN-9011",
+   "lms_amount": "640.00",
+   "lms_currency": "USD",
+   "paid_at": "2026-12-13T13:00:00+05:30",
+   "loan_status": "ACTIVE",
+   "closed_at": null
+  },
+  "field_comparisons": [
+   {
+    "id": "txn_ref",
+    "description": "",
+    "left_path": "canonical.txn_id",
+    "right_path": "canonical.lms_txn_ref",
+    "left": "TX-9011",
+    "right": "TX-9011",
+    "op": "eq",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "loan_id",
+    "description": "",
+    "left_path": "canonical.loan_id",
+    "right_path": "canonical.lms_loan_id",
+    "left": "LN-9011",
+    "right": "LN-9011",
+    "op": "eq_ci",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "amount",
+    "description": "",
+    "left_path": "canonical.amount",
+    "right_path": "canonical.lms_amount",
+    "left": "640.00",
+    "right": "640.00",
+    "op": "abs_tol",
+    "tolerance": 0,
+    "result": "MATCH"
+   },
+   {
+    "id": "currency",
+    "description": "",
+    "left_path": "canonical.currency",
+    "right_path": "canonical.lms_currency",
+    "left": "EUR",
+    "right": "USD",
+    "op": "eq",
+    "tolerance": 0,
+    "result": "MISMATCH"
+   }
+  ],
+  "rule_trace": [
+   {
+    "rule_id": "M0",
+    "sop_ref": "RECON \u00a72",
+    "description": "Both records present",
+    "outcome": "PASS",
+    "detail": "steps.completeness.data.complete=True",
+    "inputs": {
+     "steps.completeness.data.complete": true
+    }
+   },
+   {
+    "rule_id": "MC",
+    "sop_ref": "RECON \u00a72.1 / SOP-01",
+    "description": "Payment is not on a loan that was already closed",
+    "outcome": "PASS",
+    "detail": "canonical.loan_status=ACTIVE, canonical.paid_at=2026-12-13T13:00:00+05:30, canonical.closed_at=None",
+    "inputs": {
+     "canonical.loan_status": "ACTIVE",
+     "canonical.paid_at": "2026-12-13T13:00:00+05:30",
+     "canonical.closed_at": null
+    }
+   },
+   {
+    "rule_id": "M1",
+    "sop_ref": "RECON \u00a73",
+    "description": "Transaction reference matches",
+    "outcome": "PASS",
+    "detail": "comparisons.txn_ref=MATCH",
+    "inputs": {
+     "comparisons.txn_ref": "MATCH"
+    }
+   },
+   {
+    "rule_id": "M2",
+    "sop_ref": "RECON \u00a73",
+    "description": "Loan matches",
+    "outcome": "PASS",
+    "detail": "comparisons.loan_id=MATCH",
+    "inputs": {
+     "comparisons.loan_id": "MATCH"
+    }
+   },
+   {
+    "rule_id": "M3",
+    "sop_ref": "RECON \u00a73",
+    "description": "Amount matches",
+    "outcome": "PASS",
+    "detail": "comparisons.amount=MATCH",
+    "inputs": {
+     "comparisons.amount": "MATCH"
+    }
+   },
+   {
+    "rule_id": "M4",
+    "sop_ref": "RECON \u00a73",
+    "description": "Currency matches",
+    "outcome": "FAIL",
+    "detail": "comparisons.currency=MISMATCH",
+    "inputs": {
+     "comparisons.currency": "MISMATCH"
+    }
+   }
+  ],
+  "approvals": [],
+  "evidence_refs": [
+   {
+    "ref_id": "COR-6F5962B7AA91:external_payment:1797406479706",
+    "source": "external_payment",
+    "locator": "payment_provider:GET /payments/TX-9011",
+    "version": null,
+    "content_hash": "0a88e11900af8191",
+    "fetched_at": "2026-12-16T07:34:39.706+00:00"
+   },
+   {
+    "ref_id": "COR-6F5962B7AA91:lms_posting:1797406479710",
+    "source": "lms_posting",
+    "locator": "lms_postings?txn_ref=TX-9011",
+    "version": null,
+    "content_hash": "f5b905e335776230",
+    "fetched_at": "2026-12-16T07:34:39.710+00:00"
+   },
+   {
+    "ref_id": "COR-6F5962B7AA91:loan_master:1797406479713",
+    "source": "loan_master",
+    "locator": "loan_master?loan_id=LN-9011",
+    "version": null,
+    "content_hash": "c71b0051562d660c",
+    "fetched_at": "2026-12-16T07:34:39.713+00:00"
+   }
+  ],
+  "explanation": null,
+  "execution_history": [
+   {
+    "at": "2026-12-16T07:34:39.695+00:00",
+    "status": "RECEIVED",
+    "node": null,
+    "by": "test_pack"
+   },
+   {
+    "at": "2026-12-16T07:34:39.701+00:00",
+    "status": "FETCHING",
+    "node": "reconcile",
+    "by": "payment"
+   },
+   {
+    "at": "2026-12-16T07:34:39.716+00:00",
+    "status": "NORMALIZING",
+    "node": "reconcile",
+    "by": "normalize"
+   },
+   {
+    "at": "2026-12-16T07:34:39.723+00:00",
+    "status": "EVALUATING",
+    "node": "reconcile",
+    "by": "match"
+   },
+   {
+    "at": "2026-12-16T07:34:39.734+00:00",
+    "status": "EXCEPTION",
+    "node": null,
+    "by": "DecisionRouter"
+   }
+  ],
+  "technical_error": null,
+  "pending_gate": null,
+  "exception": {
+   "type": "WRONG_CURRENCY",
+   "state": "OPEN",
+   "opened_at": "2026-12-16T07:34:39.734+00:00",
+   "handed_to": null
+  },
+  "links": []
+ },
+ "error": null,
+ "duration_ms": 47,
+ "audit": [
+  {
+   "seq": 1,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "run.received",
+   "details": {
+    "trigger": "test_pack",
+    "input": {
+     "txn_id": "TX-9011"
+    },
+    "use_case_version": "0.1.0",
+    "rule_version": "RECON-RULES-0.1.0",
+    "runtime": "google-adk"
+   },
+   "at": "2026-12-16T07:34:39.698+00:00",
+   "prev_hash": "GENESIS",
+   "hash": "5a2532cc3d7ed3be73a84ad1816770d21a9daf097cf6cbaebac77e81beaa36de"
+  },
+  {
+   "seq": 2,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "RECEIVED",
+    "to": "FETCHING",
+    "node": "reconcile",
+    "by": "payment"
+   },
+   "at": "2026-12-16T07:34:39.701+00:00",
+   "prev_hash": "5a2532cc3d7ed3be73a84ad1816770d21a9daf097cf6cbaebac77e81beaa36de",
+   "hash": "569143dbb9a24f2bdd32a1c726fc15af7eb09b477c8cff27259322bbf30dbd96"
+  },
+  {
+   "seq": 3,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "fetcher:payment",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "reconcile",
+    "level": 0,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-6F5962B7AA91:external_payment:1797406479706"
+    ],
+    "duration_ms": 3
+   },
+   "at": "2026-12-16T07:34:39.709+00:00",
+   "prev_hash": "569143dbb9a24f2bdd32a1c726fc15af7eb09b477c8cff27259322bbf30dbd96",
+   "hash": "f1d0ca7764d931ec93e7551a56ad592c28af7c41867a05374b589e4ce0041ce7"
+  },
+  {
+   "seq": 4,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "fetcher:lms",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "reconcile",
+    "level": 0,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-6F5962B7AA91:lms_posting:1797406479710"
+    ],
+    "duration_ms": 5
+   },
+   "at": "2026-12-16T07:34:39.711+00:00",
+   "prev_hash": "f1d0ca7764d931ec93e7551a56ad592c28af7c41867a05374b589e4ce0041ce7",
+   "hash": "c5549658b0f9e8010ba7a00df873f0ddd4e9eaf5e12c658c2ef90f494e49e584"
+  },
+  {
+   "seq": 5,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "fetcher:loan",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "reconcile",
+    "level": 1,
+    "source_mode": "mock",
+    "error": null,
+    "evidence": [
+     "COR-6F5962B7AA91:loan_master:1797406479713"
+    ],
+    "duration_ms": 0
+   },
+   "at": "2026-12-16T07:34:39.715+00:00",
+   "prev_hash": "c5549658b0f9e8010ba7a00df873f0ddd4e9eaf5e12c658c2ef90f494e49e584",
+   "hash": "2fece0c5d45241ac0a92fe860c315f61ba8ac8531f76be8bda508875ab79cce2"
+  },
+  {
+   "seq": 6,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "FETCHING",
+    "to": "NORMALIZING",
+    "node": "reconcile",
+    "by": "normalize"
+   },
+   "at": "2026-12-16T07:34:39.716+00:00",
+   "prev_hash": "2fece0c5d45241ac0a92fe860c315f61ba8ac8531f76be8bda508875ab79cce2",
+   "hash": "b39a4de62e540cbd477cdb9762fc88e2196eb551fb1d3c1f53c62396c9078f6f"
+  },
+  {
+   "seq": 7,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "normalizer:normalize",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "reconcile",
+    "level": 2,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 1
+   },
+   "at": "2026-12-16T07:34:39.720+00:00",
+   "prev_hash": "b39a4de62e540cbd477cdb9762fc88e2196eb551fb1d3c1f53c62396c9078f6f",
+   "hash": "fce56ec30abfb6c4e000bf11b1f806f40b36971a3fa36b57a4c1c82f7bb10c07"
+  },
+  {
+   "seq": 8,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "completeness:completeness",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "reconcile",
+    "level": 3,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 0
+   },
+   "at": "2026-12-16T07:34:39.722+00:00",
+   "prev_hash": "fce56ec30abfb6c4e000bf11b1f806f40b36971a3fa36b57a4c1c82f7bb10c07",
+   "hash": "9246260e48c5ff74852f09db41f9ff3b909afc26698d5a94f75dd331f86862d3"
+  },
+  {
+   "seq": 9,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "NORMALIZING",
+    "to": "EVALUATING",
+    "node": "reconcile",
+    "by": "match"
+   },
+   "at": "2026-12-16T07:34:39.723+00:00",
+   "prev_hash": "9246260e48c5ff74852f09db41f9ff3b909afc26698d5a94f75dd331f86862d3",
+   "hash": "98eecf15519e8fd220caa43b2a047f69d74d45d3435ef2df3035fcc6b666de9e"
+  },
+  {
+   "seq": 10,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "matcher:match",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "reconcile",
+    "level": 3,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 0
+   },
+   "at": "2026-12-16T07:34:39.726+00:00",
+   "prev_hash": "98eecf15519e8fd220caa43b2a047f69d74d45d3435ef2df3035fcc6b666de9e",
+   "hash": "bc3e79e08053bdd7ce7beef6792fe775c44d1f4ccd5764864adc119e33b6d930"
+  },
+  {
+   "seq": 11,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "classifier:classify",
+   "actor_type": "AGENT",
+   "action": "step.ok",
+   "details": {
+    "node": "reconcile",
+    "level": 4,
+    "source_mode": "n/a",
+    "error": null,
+    "evidence": [],
+    "duration_ms": 1
+   },
+   "at": "2026-12-16T07:34:39.730+00:00",
+   "prev_hash": "bc3e79e08053bdd7ce7beef6792fe775c44d1f4ccd5764864adc119e33b6d930",
+   "hash": "65f35fc24581ee826c839117ccde35779d7d3f65def9210ea22456641d272645"
+  },
+  {
+   "seq": 12,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "DecisionRouter",
+   "actor_type": "SYSTEM",
+   "action": "route.selected",
+   "details": {
+    "node": "reconcile",
+    "decision": "EXCEPTION",
+    "to_status": "EXCEPTION",
+    "next": null,
+    "reason_code": "{steps.classify.data.reason_code}"
+   },
+   "at": "2026-12-16T07:34:39.733+00:00",
+   "prev_hash": "65f35fc24581ee826c839117ccde35779d7d3f65def9210ea22456641d272645",
+   "hash": "f7dff93af23a99eeb6f34fd8cfbc1f2bbd9c1a8b4a2174f07d986c64581690fe"
+  },
+  {
+   "seq": 13,
+   "correlation_id": "COR-6F5962B7AA91",
+   "case_key": "RECON:TX-9011",
+   "actor": "Engine",
+   "actor_type": "SYSTEM",
+   "action": "status.changed",
+   "details": {
+    "from": "EVALUATING",
+    "to": "EXCEPTION",
+    "node": null,
+    "by": "DecisionRouter"
+   },
+   "at": "2026-12-16T07:34:39.735+00:00",
+   "prev_hash": "f7dff93af23a99eeb6f34fd8cfbc1f2bbd9c1a8b4a2174f07d986c64581690fe",
+   "hash": "b3856d75e29a426a4d45ab66ca9ddfbd5f0c984d1f3d4510665e71d4f4bcde85"
+  }
+ ],
+ "audit_chain_valid": true,
+ "checkpoints": [
+  {
+   "id": 1,
+   "node": "reconcile",
+   "status": "EVALUATING",
+   "at": "2026-12-16T07:34:39.732+00:00"
+  },
+  {
+   "id": 2,
+   "node": null,
+   "status": "EXCEPTION",
+   "at": "2026-12-16T07:34:39.737+00:00"
+  }
+ ]
+}

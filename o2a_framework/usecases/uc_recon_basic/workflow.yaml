@@ -1,0 +1,28 @@
+start: reconcile
+nodes:
+  reconcile:
+    type: phase
+    steps:
+      - {id: payment, agent: fetcher, stage: FETCHING, params: {source: external_payment}}
+      - {id: lms, agent: fetcher, stage: FETCHING, params: {source: lms_posting}}
+      - {id: loan, agent: fetcher, stage: FETCHING, depends_on: [payment], params: {source: loan_master}}
+      - {id: normalize, agent: normalizer, stage: NORMALIZING, depends_on: [payment, lms, loan], params: {schema: recon}}
+      - {id: completeness, agent: completeness, stage: NORMALIZING, depends_on: [normalize], params: {required_steps: [payment, lms, loan]}}
+      - {id: match, agent: matcher, stage: EVALUATING, depends_on: [normalize], params: {comparison_set: recon}}
+      - {id: classify, agent: classifier, stage: EVALUATING, depends_on: [completeness, match], params: {ruleset: recon}}
+    route:
+      decision_from: steps.classify.data.outcome
+      outcomes:
+        MATCHED:       {status: COMPLETED, reason_code: "{steps.classify.data.reason_code}"}
+        EXCEPTION:     {status: EXCEPTION, reason_code: "{steps.classify.data.reason_code}"}
+        MANUAL_REVIEW: {status: REVIEW_REQUIRED, next: recon_review, reason_code: "{steps.classify.data.reason_code}"}
+        CLOSED_LOAN_PAYMENT:
+          status: EXCEPTION
+          reason_code: PAYMENT_AFTER_LOAN_CLOSURE
+          handoff: {use_case: closed_loan_payment, input: {txn_id: "{input.txn_id}"}}
+  recon_review:
+    type: gate
+    role: ops_reviewer
+    decisions:
+      CONFIRM_MATCH: {status: COMPLETED, reason_code: MANUALLY_MATCHED, comment_required: true}
+      RAISE_EXCEPTION: {status: EXCEPTION, reason_code: MANUAL_EXCEPTION, comment_required: true}
