@@ -1,0 +1,61 @@
+# Output mapping (plan section 5, step 8: Deliver): business outcome + nextAction per state / reason.
+decision_steps: [classify, verify]
+exception:                 # every case the rules could not close as standard reconciliation
+  types:                   # first match wins; label PAYMENT_AFTER_LOAN_CLOSURE only when the loan is confirmed closed
+    - {when: {path: canonical.loan_status, op: eq, value: CLOSED}, type: PAYMENT_AFTER_LOAN_CLOSURE}
+  type: "{reason_code}"    # otherwise the reason (e.g. MISSING_EVIDENCE when a source cannot be found)
+  opened_when: {path: steps.classify.data.outcome, op: in, value: [ELIGIBLE_FOR_REFUND, HOLD, WAIT_DOCUMENT]}
+  closed_statuses: [COMPLETED]
+explanation_steps: [explain, explain_verify]
+
+business_outcomes:
+  - {when: {status: COMPLETED, reason_code: REFUND_SETTLED_AND_ACCOUNTED}, outcome: REFUNDED_AND_RESOLVED}
+  - {when: {status: COMPLETED}, outcome: STANDARD_RECONCILIATION}
+  - {when: {status: REVIEW_REQUIRED}, outcome: MANUAL_REVIEW}
+  - {when: {status: WAITING_FOR_DOCUMENT}, outcome: PENDING_DOCUMENT}
+  - {when: {status: WAITING_FOR_EVENT}, outcome: REFUND_IN_PROGRESS}
+  - {when: {status: EXCEPTION}, outcome: EXCEPTION}
+  - {when: {status: TECHNICAL_ERROR}, outcome: TECHNICAL_ERROR}
+
+next_actions:
+  "REVIEW_REQUIRED:ops_review":
+    {type: OPS_REVIEW, owner: ops_reviewer, due_within_hours: 24,
+     instructions: "Validate timeline, closure statement, settlement, suspense funds and refund ledger against evidence; recommend refund, recheck, hold or reject."}
+  "REVIEW_REQUIRED:finance_approval":
+    {type: FINANCE_APPROVAL, owner: finance_approver, due_within_hours: 24,
+     instructions: "Approve or reject the refund within your authority level; approver must not be the ops reviewer."}
+  WAITING_FOR_DOCUMENT:
+    {type: OBTAIN_DOCUMENT, owner: loan_servicing, due_within_hours: 48,
+     instructions: "File the loan closure statement; the run resumes automatically on document.received."}
+  WAITING_FOR_EVENT:
+    {type: AWAIT_REFUND_SETTLEMENT, owner: system, due_within_hours: 72,
+     instructions: "Scheduler polls provider refund status; escalate to finance ops if not settled within SLA."}
+  TECHNICAL_ERROR:
+    {type: RETRY_RUN, owner: platform_support, due_within_hours: 4,
+     instructions: "Dependency unavailable after retries. Restore the source and call POST /runs/{id}/retry; business state is preserved."}
+  REFUND_SETTLED_AND_ACCOUNTED:
+    {type: NONE, owner: none, instructions: "Refund settled and LMS suspense cleared. Case closed."}
+  PAID_BEFORE_CLOSURE:
+    {type: STANDARD_RECONCILIATION, owner: reconciliation_team, due_within_hours: 24,
+     instructions: "Payment counted toward closure; reconcile in the standard queue."}
+  LOAN_NOT_CLOSED:
+    {type: STANDARD_RECONCILIATION, owner: reconciliation_team, due_within_hours: 24,
+     instructions: "Loan is active; apply the payment through standard reconciliation."}
+  DUPLICATE_REFUND_PREVENTED:
+    {type: STANDARD_RECONCILIATION, owner: reconciliation_team, due_within_hours: 24,
+     instructions: "A refund already exists for this transaction; no second refund. Reconcile the existing refund."}
+  OPS_HOLD_RECHECK:
+    {type: RECHECK_EVIDENCE, owner: ops_reviewer, due_within_hours: 24,
+     instructions: "Held by ops. Re-trigger the run when the missing or conflicting evidence is resolved."}
+  OPS_REJECTED_STANDARD_RECONCILIATION:
+    {type: STANDARD_RECONCILIATION, owner: reconciliation_team, due_within_hours: 24,
+     instructions: "Ops rejected the refund route; apply via standard reconciliation."}
+  FINANCE_REJECTED:
+    {type: OPS_RECHECK_OR_ESCALATE, owner: ops_reviewer, due_within_hours: 24,
+     instructions: "Finance rejected the refund; review the rejection reason, then recheck or escalate."}
+  REFUND_FAILED:
+    {type: ESCALATE_ALTERNATE_INSTRUMENT, owner: finance_ops, due_within_hours: 24,
+     instructions: "Provider failed the refund; contact borrower for an alternate refund instrument."}
+  LEDGER_NOT_UPDATED:
+    {type: ESCALATE_LEDGER, owner: finance_ops, due_within_hours: 24,
+     instructions: "Refund settled but LMS suspense not cleared; post or correct the reversal."}
