@@ -1,4 +1,11 @@
 sources:
+  payment_feed:
+    adapter: db
+    description: Daily provider payment feed
+    config:
+      table: ext_payments
+      mode: many
+      query: "SELECT txn_id, paid_at FROM ext_payments ORDER BY paid_at, txn_id"
   external_payment:
     adapter: api
     config: {service: payment_provider, method: GET, path: "/payments/{p.txn_id}"}

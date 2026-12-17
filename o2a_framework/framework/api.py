@@ -27,6 +27,11 @@ class StartRequest(BaseModel):
     trigger: str = "manual_form"
 
 
+class BatchRequest(BaseModel):
+    trigger: str = "scheduler"
+    limit: Optional[int] = None
+
+
 class GateDecisionRequest(BaseModel):
     actor: str
     decision: str
@@ -71,6 +76,13 @@ def create_app(engine: Engine) -> FastAPI:
         except Exception as e:
             _err(e)
 
+    @app.post("/usecases/{use_case}/batch")
+    async def batch(use_case: str, body: BatchRequest = BatchRequest()):
+        try:
+            return await engine.run_batch(use_case, body.trigger, body.limit)
+        except Exception as e:
+            _err(e)
+
     @app.get("/runs/{cid}", response_model=DecisionResult)
     def get_run(cid: str):
         try:
@@ -85,9 +97,10 @@ def create_app(engine: Engine) -> FastAPI:
         for r in rows:
             ctx = r["context"] or {}
             can = ctx.get("canonical", {})
+            amount = can.get("approved_amount") or can.get("refund_amount") or can.get("amount")
             out.append({"correlation_id": r["correlation_id"], "use_case": r["use_case"], "case_key": r["case_key"],
                         "status": r["status"], "current_node": r["current_node"], "reason_code": ctx.get("reason_code"),
-                        "amount": can.get("amount"), "currency": can.get("currency"),
+                        "amount": amount, "currency": can.get("currency"),
                         "created_at": r["created_at"], "updated_at": r["updated_at"]})
         return out
 
@@ -102,10 +115,11 @@ def create_app(engine: Engine) -> FastAPI:
             if not info or (open and info["state"] != "OPEN"):
                 continue
             res = engine.result(r["correlation_id"])
+            amount = res.canonical.get("approved_amount") or res.canonical.get("refund_amount") or res.canonical.get("amount")
             out.append({"correlation_id": r["correlation_id"], "use_case": r["use_case"], "case_key": r["case_key"],
                         "exception_type": info["type"], "exception_state": info["state"], "opened_at": info["opened_at"],
                         "status": r["status"], "reason_code": res.reason_code,
-                        "amount": res.canonical.get("amount"), "currency": res.canonical.get("currency"),
+                        "amount": amount, "currency": res.canonical.get("currency"),
                         "next_action": res.next_action.model_dump() if res.next_action else None,
                         "handed_to": info["handed_to"], "links": res.links})
         return out

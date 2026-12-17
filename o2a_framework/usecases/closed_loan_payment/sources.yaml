@@ -1,5 +1,12 @@
 # Source-of-record bindings (plan section 5, step 3: Connect). Aliases only; adapters are generic.
 sources:
+  payment_feed:
+    adapter: db
+    description: Daily provider payment feed
+    config:
+      table: ext_payments
+      mode: many
+      query: "SELECT txn_id, paid_at FROM ext_payments ORDER BY paid_at, txn_id"
   external_payment:
     adapter: api
     description: Payment provider record (Teradata-style fixture behind mock GET)

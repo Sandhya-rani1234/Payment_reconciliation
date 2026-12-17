@@ -1,0 +1,1093 @@
+{
+    "CHAT-B7389498479A": {
+        "session_id": "CHAT-B7389498479A",
+        "created_at": "2026-12-10T11:49:40.664866+00:00",
+        "updated_at": "2026-12-10T11:55:14.604444+00:00",
+        "context": {
+            "last_transaction_id": "TXN1005",
+            "last_loan_id": "LN1005",
+            "last_customer_id": "CUS105",
+            "last_run_id": "RUN-A246A838F35A",
+            "last_workflow_status": "EXCEPTION",
+            "last_decision": {
+                "outcome": "EXCEPTION",
+                "reason_codes": [
+                    "DUPLICATE_LMS_POSTINGS_FOUND"
+                ],
+                "rule_results": [
+                    {
+                        "rule_id": "RECON-001",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ONE_EXTERNAL_PAYMENT_FOUND",
+                        "evidence_refs": [
+                            "EXT:TXN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-002",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "LOAN_EVIDENCE_AVAILABLE",
+                        "evidence_refs": [
+                            "LOAN:LN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-003",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_SUCCESSFUL",
+                        "evidence_refs": [
+                            "EXT:TXN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-004",
+                        "rule_version": "1.0",
+                        "result": "FAIL",
+                        "rationale_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "evidence_refs": [
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-005",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ALL_LMS_POSTINGS_POSTED",
+                        "evidence_refs": [
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-006",
+                        "rule_version": "1.0",
+                        "result": "UNKNOWN",
+                        "rationale_code": "AMOUNT_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-007",
+                        "rule_version": "1.0",
+                        "result": "UNKNOWN",
+                        "rationale_code": "CURRENCY_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-008",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_LOAN_IDENTIFIERS_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LOAN:LN1005"
+                        ]
+                    }
+                ],
+                "evidence_refs": [
+                    "EXT:TXN1005",
+                    "LOAN:LN1005",
+                    "LMS:LMSP5004",
+                    "LMS:LMSP5005"
+                ],
+                "next_action": "Investigate the failed business rules and follow the applicable SOP.",
+                "review_queue": null
+            },
+            "last_comparison": {
+                "match_status": "EXCEPTION",
+                "reason_codes": [
+                    "DUPLICATE_LMS_POSTING"
+                ],
+                "external_payment_count": 1,
+                "lms_posting_count": 2,
+                "loan_available": true,
+                "posting_comparisons": [
+                    {
+                        "lms_posting_id": "LMSP5004",
+                        "payment_amount": "600",
+                        "posting_amount": "600",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    },
+                    {
+                        "lms_posting_id": "LMSP5005",
+                        "payment_amount": "600",
+                        "posting_amount": "600",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    }
+                ]
+            },
+            "last_sop_guidance": {
+                "sop_id": "UC-RECON-SOP",
+                "sop_version": "1.0",
+                "sop_status": "SAMPLE_FOR_DEVELOPMENT",
+                "found": true,
+                "procedures": [
+                    {
+                        "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "title": "Duplicate LMS Posting Investigation",
+                        "category": "DUPLICATE_POSTING",
+                        "priority": "HIGH",
+                        "description": "Multiple LMS posting records were found for the same external payment.",
+                        "investigation_steps": [
+                            "Verify the external payment transaction identifier.",
+                            "Retrieve all LMS posting records associated with the transaction.",
+                            "Compare posting identifiers, amounts, currencies and posting dates.",
+                            "Check whether multiple postings represent duplicate financial entries or valid separate entries.",
+                            "Record the investigation findings and supporting evidence."
+                        ],
+                        "required_evidence": [
+                            "External payment record",
+                            "All related LMS posting records",
+                            "Transaction identifier",
+                            "Posting identifiers",
+                            "Amount and currency comparison"
+                        ],
+                        "recommended_action": "Investigate duplicate posting records. Do not automatically reverse or approve any financial transaction.",
+                        "escalation": "Refer to the designated Operations or Finance reviewer according to the approved business SOP."
+                    }
+                ],
+                "message": "Applicable SOP guidance retrieved successfully."
+            }
+        },
+        "messages": [
+            {
+                "role": "user",
+                "content": "Please reconcile transaction TXN1005",
+                "timestamp": "2026-12-10T11:49:42.251542+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "Reconciliation completed for TXN1005. Outcome: EXCEPTION.",
+                "timestamp": "2026-12-10T11:49:42.251552+00:00"
+            },
+            {
+                "role": "user",
+                "content": "Why did it fail?",
+                "timestamp": "2026-12-10T11:55:14.604418+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "The last reconciliation for TXN1005 has outcome: EXCEPTION. Exception reason(s): DUPLICATE_LMS_POSTINGS_FOUND. The system found 1 external payment record(s) and 2 LMS posting record(s). Rule RECON-004 failed: DUPLICATE_LMS_POSTINGS_FOUND. Rule RECON-006 is UNKNOWN: AMOUNT_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING. Rule RECON-007 is UNKNOWN: CURRENCY_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING. Posting details: LMSP5004: amount 600, status POSTED; LMSP5005: amount 600, status POSTED.",
+                "timestamp": "2026-12-10T11:55:14.604438+00:00"
+            }
+        ]
+    },
+    "CHAT-1F71F71F50FF": {
+        "session_id": "CHAT-1F71F71F50FF",
+        "created_at": "2026-12-10T15:05:26.834487+00:00",
+        "updated_at": "2026-12-10T15:05:26.834503+00:00",
+        "context": {},
+        "messages": []
+    },
+    "CHAT-9AF695B8BD06": {
+        "session_id": "CHAT-9AF695B8BD06",
+        "created_at": "2026-12-10T15:17:07.413367+00:00",
+        "updated_at": "2026-12-10T15:17:28.660143+00:00",
+        "context": {
+            "last_transaction_id": "TXN1005",
+            "last_loan_id": "LN1005",
+            "last_customer_id": "CUS105",
+            "last_run_id": "RUN-6EB30CBAE480",
+            "last_workflow_status": "EXCEPTION",
+            "last_decision": {
+                "outcome": "EXCEPTION",
+                "reason_codes": [
+                    "DUPLICATE_LMS_POSTINGS_FOUND"
+                ],
+                "rule_results": [
+                    {
+                        "rule_id": "RECON-001",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ONE_EXTERNAL_PAYMENT_FOUND",
+                        "evidence_refs": [
+                            "EXT:TXN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-002",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "LOAN_EVIDENCE_AVAILABLE",
+                        "evidence_refs": [
+                            "LOAN:LN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-003",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_SUCCESSFUL",
+                        "evidence_refs": [
+                            "EXT:TXN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-004",
+                        "rule_version": "1.0",
+                        "result": "FAIL",
+                        "rationale_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "evidence_refs": [
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-005",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ALL_LMS_POSTINGS_POSTED",
+                        "evidence_refs": [
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-006",
+                        "rule_version": "1.0",
+                        "result": "UNKNOWN",
+                        "rationale_code": "AMOUNT_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-007",
+                        "rule_version": "1.0",
+                        "result": "UNKNOWN",
+                        "rationale_code": "CURRENCY_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-008",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_LOAN_IDENTIFIERS_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LOAN:LN1005"
+                        ]
+                    }
+                ],
+                "evidence_refs": [
+                    "EXT:TXN1005",
+                    "LOAN:LN1005",
+                    "LMS:LMSP5004",
+                    "LMS:LMSP5005"
+                ],
+                "next_action": "Investigate the failed business rules and follow the applicable SOP.",
+                "review_queue": null
+            },
+            "last_comparison": {
+                "match_status": "EXCEPTION",
+                "reason_codes": [
+                    "DUPLICATE_LMS_POSTING"
+                ],
+                "external_payment_count": 1,
+                "lms_posting_count": 2,
+                "loan_available": true,
+                "posting_comparisons": [
+                    {
+                        "lms_posting_id": "LMSP5004",
+                        "payment_amount": "600",
+                        "posting_amount": "600",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    },
+                    {
+                        "lms_posting_id": "LMSP5005",
+                        "payment_amount": "600",
+                        "posting_amount": "600",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    }
+                ]
+            },
+            "last_sop_guidance": {
+                "sop_id": "UC-RECON-SOP",
+                "sop_version": "1.0",
+                "sop_status": "SAMPLE_FOR_DEVELOPMENT",
+                "found": true,
+                "procedures": [
+                    {
+                        "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "title": "Duplicate LMS Posting Investigation",
+                        "category": "DUPLICATE_POSTING",
+                        "priority": "HIGH",
+                        "description": "Multiple LMS posting records were found for the same external payment.",
+                        "investigation_steps": [
+                            "Verify the external payment transaction identifier.",
+                            "Retrieve all LMS posting records associated with the transaction.",
+                            "Compare posting identifiers, amounts, currencies and posting dates.",
+                            "Check whether multiple postings represent duplicate financial entries or valid separate entries.",
+                            "Record the investigation findings and supporting evidence."
+                        ],
+                        "required_evidence": [
+                            "External payment record",
+                            "All related LMS posting records",
+                            "Transaction identifier",
+                            "Posting identifiers",
+                            "Amount and currency comparison"
+                        ],
+                        "automated_actions": [
+                            "GENERATE_INVESTIGATION_REPORT",
+                            "CREATE_OR_REUSE_EXCEPTION_CASE",
+                            "RECORD_AUDIT_EVENT"
+                        ],
+                        "recommended_action": "Investigate duplicate posting records. Do not automatically reverse or approve any financial transaction.",
+                        "escalation": "Refer to the designated Operations or Finance reviewer according to the approved business SOP."
+                    }
+                ],
+                "message": "Applicable SOP guidance retrieved successfully."
+            }
+        },
+        "messages": [
+            {
+                "role": "user",
+                "content": "Please reconcile transaction TXN1005",
+                "timestamp": "2026-12-10T15:17:10.137779+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "Reconciliation completed for TXN1005. Outcome: EXCEPTION.",
+                "timestamp": "2026-12-10T15:17:10.137790+00:00"
+            },
+            {
+                "role": "user",
+                "content": "Explain the last exception",
+                "timestamp": "2026-12-10T15:17:28.660110+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "The last reconciliation for TXN1005 has outcome: EXCEPTION. Exception reason(s): DUPLICATE_LMS_POSTINGS_FOUND. The system found 1 external payment record(s) and 2 LMS posting record(s). Rule RECON-004 failed: DUPLICATE_LMS_POSTINGS_FOUND. Rule RECON-006 is UNKNOWN: AMOUNT_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING. Rule RECON-007 is UNKNOWN: CURRENCY_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING. Posting details: LMSP5004: amount 600, status POSTED; LMSP5005: amount 600, status POSTED.",
+                "timestamp": "2026-12-10T15:17:28.660137+00:00"
+            }
+        ]
+    },
+    "CHAT-8AC879135922": {
+        "session_id": "CHAT-8AC879135922",
+        "created_at": "2026-12-10T15:20:35.832688+00:00",
+        "updated_at": "2026-12-10T15:20:37.296769+00:00",
+        "context": {
+            "last_transaction_id": "TXN1007",
+            "last_loan_id": "LN1007",
+            "last_customer_id": "CUS107",
+            "last_run_id": "RUN-36510D9F30C7",
+            "last_workflow_status": "COMPLETED",
+            "last_decision": {
+                "outcome": "MATCHED",
+                "reason_codes": [],
+                "rule_results": [
+                    {
+                        "rule_id": "RECON-001",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ONE_EXTERNAL_PAYMENT_FOUND",
+                        "evidence_refs": [
+                            "EXT:TXN1007"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-002",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "LOAN_EVIDENCE_AVAILABLE",
+                        "evidence_refs": [
+                            "LOAN:LN1007"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-003",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_SUCCESSFUL",
+                        "evidence_refs": [
+                            "EXT:TXN1007"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-004",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ONE_LMS_POSTING_FOUND",
+                        "evidence_refs": [
+                            "LMS:LMSP5006"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-005",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ALL_LMS_POSTINGS_POSTED",
+                        "evidence_refs": [
+                            "LMS:LMSP5006"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-006",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_POSTING_AMOUNTS_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1007",
+                            "LMS:LMSP5006"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-007",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_POSTING_CURRENCIES_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1007",
+                            "LMS:LMSP5006"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-008",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_LOAN_IDENTIFIERS_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1007",
+                            "LOAN:LN1007"
+                        ]
+                    }
+                ],
+                "evidence_refs": [
+                    "EXT:TXN1007",
+                    "LOAN:LN1007",
+                    "LMS:LMSP5006"
+                ],
+                "next_action": "Reconciliation completed successfully.",
+                "review_queue": null
+            },
+            "last_comparison": {
+                "match_status": "MATCHED",
+                "reason_codes": [],
+                "external_payment_count": 1,
+                "lms_posting_count": 1,
+                "loan_available": true,
+                "posting_comparisons": [
+                    {
+                        "lms_posting_id": "LMSP5006",
+                        "payment_amount": "1500",
+                        "posting_amount": "1500",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    }
+                ]
+            },
+            "last_sop_guidance": {
+                "found": false,
+                "message": "No exception SOP procedure required for a successfully matched transaction.",
+                "procedures": []
+            }
+        },
+        "messages": [
+            {
+                "role": "user",
+                "content": "reconcile txn1007",
+                "timestamp": "2026-12-10T15:20:37.296699+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "Reconciliation completed for TXN1007. Outcome: MATCHED.",
+                "timestamp": "2026-12-10T15:20:37.296756+00:00"
+            }
+        ]
+    },
+    "CHAT-D45C627D7489": {
+        "session_id": "CHAT-D45C627D7489",
+        "created_at": "2026-12-10T15:23:11.515642+00:00",
+        "updated_at": "2026-12-10T15:23:30.317384+00:00",
+        "context": {
+            "last_transaction_id": "TXN1008",
+            "last_loan_id": "LN1008",
+            "last_customer_id": "CUS108",
+            "last_run_id": "RUN-185AA5297A47",
+            "last_workflow_status": "EXCEPTION",
+            "last_decision": {
+                "outcome": "EXCEPTION",
+                "reason_codes": [
+                    "LMS_POSTING_NOT_POSTED"
+                ],
+                "rule_results": [
+                    {
+                        "rule_id": "RECON-001",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ONE_EXTERNAL_PAYMENT_FOUND",
+                        "evidence_refs": [
+                            "EXT:TXN1008"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-002",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "LOAN_EVIDENCE_AVAILABLE",
+                        "evidence_refs": [
+                            "LOAN:LN1008"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-003",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_SUCCESSFUL",
+                        "evidence_refs": [
+                            "EXT:TXN1008"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-004",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ONE_LMS_POSTING_FOUND",
+                        "evidence_refs": [
+                            "LMS:LMSP5007"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-005",
+                        "rule_version": "1.0",
+                        "result": "FAIL",
+                        "rationale_code": "LMS_POSTING_NOT_POSTED",
+                        "evidence_refs": [
+                            "LMS:LMSP5007"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-006",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_POSTING_AMOUNTS_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1008",
+                            "LMS:LMSP5007"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-007",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_POSTING_CURRENCIES_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1008",
+                            "LMS:LMSP5007"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-008",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_LOAN_IDENTIFIERS_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1008",
+                            "LOAN:LN1008"
+                        ]
+                    }
+                ],
+                "evidence_refs": [
+                    "EXT:TXN1008",
+                    "LOAN:LN1008",
+                    "LMS:LMSP5007"
+                ],
+                "next_action": "Investigate the failed business rules and follow the applicable SOP.",
+                "review_queue": null
+            },
+            "last_comparison": {
+                "match_status": "EXCEPTION",
+                "reason_codes": [
+                    "LMS_NOT_POSTED"
+                ],
+                "external_payment_count": 1,
+                "lms_posting_count": 1,
+                "loan_available": true,
+                "posting_comparisons": [
+                    {
+                        "lms_posting_id": "LMSP5007",
+                        "payment_amount": "820",
+                        "posting_amount": "820",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "PENDING"
+                    }
+                ]
+            },
+            "last_sop_guidance": {
+                "sop_id": "UC-RECON-SOP",
+                "sop_version": "1.0",
+                "sop_status": "SAMPLE_FOR_DEVELOPMENT",
+                "found": false,
+                "procedures": [],
+                "message": "No matching SOP procedure was found. Manual verification against the approved SOP is required."
+            }
+        },
+        "messages": [
+            {
+                "role": "user",
+                "content": "reconcile the transaction",
+                "timestamp": "2026-12-10T15:23:12.705177+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "I need more information before starting reconciliation: transaction_id",
+                "timestamp": "2026-12-10T15:23:12.705201+00:00"
+            },
+            {
+                "role": "user",
+                "content": "txn1008",
+                "timestamp": "2026-12-10T15:23:21.423024+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "Reconciliation completed for TXN1008. Outcome: EXCEPTION.",
+                "timestamp": "2026-12-10T15:23:21.423054+00:00"
+            },
+            {
+                "role": "user",
+                "content": "why exception",
+                "timestamp": "2026-12-10T15:23:30.317365+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "The last reconciliation for TXN1008 has outcome: EXCEPTION. Exception reason(s): LMS_POSTING_NOT_POSTED. The system found 1 external payment record(s) and 1 LMS posting record(s). Rule RECON-005 failed: LMS_POSTING_NOT_POSTED. Posting details: LMSP5007: amount 820, status PENDING.",
+                "timestamp": "2026-12-10T15:23:30.317381+00:00"
+            }
+        ]
+    },
+    "CHAT-FB1388D95D21": {
+        "session_id": "CHAT-FB1388D95D21",
+        "created_at": "2026-12-10T16:35:00.511953+00:00",
+        "updated_at": "2026-12-10T16:35:09.073574+00:00",
+        "context": {
+            "last_transaction_id": "TXN1005",
+            "last_loan_id": "LN1005",
+            "last_customer_id": "CUS105",
+            "last_run_id": "RUN-9028095426F2",
+            "last_workflow_status": "EXCEPTION",
+            "last_decision": {
+                "outcome": "EXCEPTION",
+                "reason_codes": [
+                    "DUPLICATE_LMS_POSTINGS_FOUND"
+                ],
+                "rule_results": [
+                    {
+                        "rule_id": "RECON-001",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ONE_EXTERNAL_PAYMENT_FOUND",
+                        "evidence_refs": [
+                            "EXT:TXN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-002",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "LOAN_EVIDENCE_AVAILABLE",
+                        "evidence_refs": [
+                            "LOAN:LN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-003",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_SUCCESSFUL",
+                        "evidence_refs": [
+                            "EXT:TXN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-004",
+                        "rule_version": "1.0",
+                        "result": "FAIL",
+                        "rationale_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "evidence_refs": [
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-005",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ALL_LMS_POSTINGS_POSTED",
+                        "evidence_refs": [
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-006",
+                        "rule_version": "1.0",
+                        "result": "UNKNOWN",
+                        "rationale_code": "AMOUNT_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-007",
+                        "rule_version": "1.0",
+                        "result": "UNKNOWN",
+                        "rationale_code": "CURRENCY_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-008",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_LOAN_IDENTIFIERS_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LOAN:LN1005"
+                        ]
+                    }
+                ],
+                "evidence_refs": [
+                    "EXT:TXN1005",
+                    "LOAN:LN1005",
+                    "LMS:LMSP5004",
+                    "LMS:LMSP5005"
+                ],
+                "next_action": "Investigate the failed business rules and follow the applicable SOP.",
+                "review_queue": null
+            },
+            "last_comparison": {
+                "match_status": "EXCEPTION",
+                "reason_codes": [
+                    "DUPLICATE_LMS_POSTING"
+                ],
+                "external_payment_count": 1,
+                "lms_posting_count": 2,
+                "loan_available": true,
+                "posting_comparisons": [
+                    {
+                        "lms_posting_id": "LMSP5004",
+                        "payment_amount": "600",
+                        "posting_amount": "600",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    },
+                    {
+                        "lms_posting_id": "LMSP5005",
+                        "payment_amount": "600",
+                        "posting_amount": "600",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    }
+                ]
+            },
+            "last_sop_guidance": {
+                "sop_id": "UC-RECON-SOP",
+                "sop_version": "1.0",
+                "sop_status": "SAMPLE_FOR_DEVELOPMENT",
+                "found": true,
+                "procedures": [
+                    {
+                        "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "title": "Duplicate LMS Posting Investigation",
+                        "category": "DUPLICATE_POSTING",
+                        "priority": "HIGH",
+                        "description": "Multiple LMS posting records were found for the same external payment.",
+                        "investigation_steps": [
+                            "Verify the external payment transaction identifier.",
+                            "Retrieve all LMS posting records associated with the transaction.",
+                            "Compare posting identifiers, amounts, currencies and posting dates.",
+                            "Check whether multiple postings represent duplicate financial entries or valid separate entries.",
+                            "Record the investigation findings and supporting evidence."
+                        ],
+                        "required_evidence": [
+                            "External payment record",
+                            "All related LMS posting records",
+                            "Transaction identifier",
+                            "Posting identifiers",
+                            "Amount and currency comparison"
+                        ],
+                        "automated_actions": [
+                            "GENERATE_INVESTIGATION_REPORT",
+                            "CREATE_OR_REUSE_EXCEPTION_CASE",
+                            "RECORD_AUDIT_EVENT"
+                        ],
+                        "recommended_action": "Investigate duplicate posting records. Do not automatically reverse or approve any financial transaction.",
+                        "escalation": "Refer to the designated Operations or Finance reviewer according to the approved business SOP."
+                    }
+                ],
+                "message": "Applicable SOP guidance retrieved successfully."
+            }
+        },
+        "messages": [
+            {
+                "role": "user",
+                "content": "Please reconcile transaction TXN1005",
+                "timestamp": "2026-12-10T16:35:09.073563+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "I found an issue that needs investigation for transaction TXN1005. The reason: more than one loan-system posting was found. Next step: Investigate the failed business rules and follow the applicable SOP. A team member will need to review the case.",
+                "timestamp": "2026-12-10T16:35:09.073570+00:00"
+            }
+        ]
+    },
+    "CHAT-149AA0D2D0F0": {
+        "session_id": "CHAT-149AA0D2D0F0",
+        "created_at": "2026-12-10T17:54:44.605416+00:00",
+        "updated_at": "2026-12-10T17:54:52.757186+00:00",
+        "context": {},
+        "messages": [
+            {
+                "role": "user",
+                "content": "why TXN1004 got failed",
+                "timestamp": "2026-12-10T17:54:52.757114+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "I could not find a previous reconciliation result in this chat. Please reconcile a transaction first.",
+                "timestamp": "2026-12-10T17:54:52.757168+00:00"
+            }
+        ]
+    },
+    "CHAT-EE4AC4076954": {
+        "session_id": "CHAT-EE4AC4076954",
+        "created_at": "2026-12-10T18:08:51.193324+00:00",
+        "updated_at": "2026-12-10T18:08:51.193355+00:00",
+        "context": {},
+        "messages": []
+    },
+    "CHAT-AA5174BBF0FE": {
+        "session_id": "CHAT-AA5174BBF0FE",
+        "created_at": "2026-12-10T18:25:13.401696+00:00",
+        "updated_at": "2026-12-10T18:25:16.356347+00:00",
+        "context": {
+            "last_transaction_id": "TXN1005",
+            "last_loan_id": "LN1005",
+            "last_customer_id": "CUS105",
+            "last_run_id": "RUN-7F351E4D5331",
+            "last_workflow_status": "REVIEW_REQUIRED",
+            "last_decision": {
+                "outcome": "EXCEPTION",
+                "reason_codes": [
+                    "DUPLICATE_LMS_POSTINGS_FOUND"
+                ],
+                "rule_results": [
+                    {
+                        "rule_id": "RECON-001",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ONE_EXTERNAL_PAYMENT_FOUND",
+                        "evidence_refs": [
+                            "EXT:TXN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-002",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "LOAN_EVIDENCE_AVAILABLE",
+                        "evidence_refs": [
+                            "LOAN:LN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-003",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_SUCCESSFUL",
+                        "evidence_refs": [
+                            "EXT:TXN1005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-004",
+                        "rule_version": "1.0",
+                        "result": "FAIL",
+                        "rationale_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "evidence_refs": [
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-005",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "ALL_LMS_POSTINGS_POSTED",
+                        "evidence_refs": [
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-006",
+                        "rule_version": "1.0",
+                        "result": "UNKNOWN",
+                        "rationale_code": "AMOUNT_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-007",
+                        "rule_version": "1.0",
+                        "result": "UNKNOWN",
+                        "rationale_code": "CURRENCY_COMPARISON_REQUIRES_ONE_PAYMENT_AND_ONE_POSTING",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LMS:LMSP5004",
+                            "LMS:LMSP5005"
+                        ]
+                    },
+                    {
+                        "rule_id": "RECON-008",
+                        "rule_version": "1.0",
+                        "result": "PASS",
+                        "rationale_code": "PAYMENT_AND_LOAN_IDENTIFIERS_MATCH",
+                        "evidence_refs": [
+                            "EXT:TXN1005",
+                            "LOAN:LN1005"
+                        ]
+                    }
+                ],
+                "evidence_refs": [
+                    "EXT:TXN1005",
+                    "LOAN:LN1005",
+                    "LMS:LMSP5004",
+                    "LMS:LMSP5005"
+                ],
+                "next_action": "Investigate the failed business rules and follow the applicable SOP.",
+                "review_queue": null
+            },
+            "last_comparison": {
+                "match_status": "EXCEPTION",
+                "reason_codes": [
+                    "DUPLICATE_LMS_POSTING"
+                ],
+                "external_payment_count": 1,
+                "lms_posting_count": 2,
+                "loan_available": true,
+                "posting_comparisons": [
+                    {
+                        "lms_posting_id": "LMSP5004",
+                        "payment_amount": "600",
+                        "posting_amount": "600",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    },
+                    {
+                        "lms_posting_id": "LMSP5005",
+                        "payment_amount": "600",
+                        "posting_amount": "600",
+                        "amount_match": true,
+                        "currency_match": true,
+                        "posting_status": "POSTED"
+                    }
+                ]
+            },
+            "last_sop_guidance": {
+                "sop_id": "UC-RECON-SOP",
+                "sop_version": "1.0",
+                "sop_status": "SAMPLE_FOR_DEVELOPMENT",
+                "automatic_case_closure": {
+                    "enabled": true,
+                    "required_conditions": [
+                        "INVESTIGATION_COMPLETE",
+                        "EVIDENCE_SUFFICIENT",
+                        "NO_UNRESOLVED_FINDINGS",
+                        "SAFE_ACTIONS_COMPLETED",
+                        "NO_FINANCIAL_ACTION",
+                        "NO_HUMAN_APPROVAL_REQUIRED"
+                    ],
+                    "human_only_actions": [
+                        "APPROVE_REFUND",
+                        "RELEASE_REFUND"
+                    ]
+                },
+                "found": true,
+                "procedures": [
+                    {
+                        "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "procedure_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "investigation_reason_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                        "title": "Duplicate LMS Posting Investigation",
+                        "category": "DUPLICATE_POSTING",
+                        "priority": "HIGH",
+                        "description": "Multiple LMS posting records were found for the same external payment.",
+                        "investigation_steps": [
+                            "Verify the external payment transaction identifier.",
+                            "Retrieve all LMS posting records associated with the transaction.",
+                            "Compare posting identifiers, amounts, currencies and posting dates.",
+                            "Check whether multiple postings represent duplicate financial entries or valid separate entries.",
+                            "Record the investigation findings and supporting evidence."
+                        ],
+                        "required_evidence": [
+                            "External payment record",
+                            "All related LMS posting records",
+                            "Transaction identifier",
+                            "Posting identifiers",
+                            "Amount and currency comparison"
+                        ],
+                        "automated_actions": [
+                            "GENERATE_INVESTIGATION_REPORT",
+                            "CREATE_OR_REUSE_EXCEPTION_CASE",
+                            "RECORD_AUDIT_EVENT"
+                        ],
+                        "recommended_action": "Investigate duplicate posting records. Do not automatically reverse or approve any financial transaction.",
+                        "escalation": "Refer to the designated Operations or Finance reviewer according to the approved business SOP."
+                    }
+                ],
+                "message": "Applicable SOP guidance retrieved successfully."
+            }
+        },
+        "messages": [
+            {
+                "role": "user",
+                "content": "Please reconcile transaction TXN1005",
+                "timestamp": "2026-12-10T18:25:16.356312+00:00"
+            },
+            {
+                "role": "assistant",
+                "content": "I found an issue that needs investigation for transaction TXN1005. The reason: more than one loan-system posting was found. Next step: Investigate the failed business rules and follow the applicable SOP. A team member will need to review the case. Open the case link below to verify the evidence and record an operations decision.",
+                "timestamp": "2026-12-10T18:25:16.356339+00:00"
+            }
+        ]
+    }
+}

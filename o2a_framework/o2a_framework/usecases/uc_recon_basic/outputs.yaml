@@ -1,0 +1,37 @@
+decision_steps: [classify]
+exception:                 # which runs are exception cases (Exceptions view)
+  type: "{reason_code}"
+  opened_when: {path: steps.classify.data.outcome, op: in, value: [EXCEPTION, CLOSED_LOAN_PAYMENT]}
+  closed_statuses: [COMPLETED]
+business_outcomes:
+  - {when: {status: COMPLETED}, outcome: MATCHED}
+  - {when: {status: EXCEPTION}, outcome: EXCEPTION}
+  - {when: {status: REVIEW_REQUIRED}, outcome: MANUAL_REVIEW}
+  - {when: {status: WAITING_FOR_EVENT, reason_code: LMS_REPOST_REQUESTED}, outcome: AWAITING_LMS_REPOST}
+  - {when: {status: WAITING_FOR_EVENT, reason_code: SOURCE_CORRECTION_REQUESTED}, outcome: AWAITING_SOURCE_CORRECTION}
+  - {when: {status: WAITING_FOR_EVENT, reason_code: PAYMENT_STATUS_RECHECK_REQUESTED}, outcome: AWAITING_PAYMENT_STATUS}
+  - {when: {status: TECHNICAL_ERROR}, outcome: TECHNICAL_ERROR}
+next_actions:
+  PAYMENT_AFTER_LOAN_CLOSURE: {type: HANDED_TO_CLOSED_LOAN_WORKFLOW, owner: closed_loan_exceptions, due_within_hours: 24, instructions: Payment received on a closed loan; handed to the closed_loan_payment exception workflow (see linked case).}
+  ALL_FIELDS_MATCH: {type: NONE, owner: none, instructions: Reconciled.}
+  "REVIEW_REQUIRED:recon_review:MISSING_POSTING": {type: CHECK_MISSING_POSTING, owner: reconciliation_team, due_within_hours: 4, instructions: Confirm provider payment status; if successful and no LMS entry exists, request an LMS repost.}
+  "REVIEW_REQUIRED:recon_review:PAYMENT_NOT_SUCCESSFUL": {type: VERIFY_PAYMENT_STATUS, owner: payment_operations, due_within_hours: 4, instructions: Confirm payment status with the provider; do not request an LMS repost unless the payment is successful.}
+  "REVIEW_REQUIRED:recon_review:LMS_POSTING_NOT_FINAL": {type: CHECK_LMS_POSTING, owner: lms_operations, due_within_hours: 4, instructions: Verify whether the LMS posting is pending or failed; request correction and recheck when the posting is finalized.}
+  "REVIEW_REQUIRED:recon_review:DUPLICATE_LMS_POSTING": {type: INVESTIGATE_DUPLICATE_POSTING, owner: lms_operations, due_within_hours: 4, instructions: Confirm the duplicate LMS entries, retain the valid posting, and request reversal of the extra entry. Do not repost or process the payment twice.}
+  "REVIEW_REQUIRED:recon_review:AMOUNT_MISMATCH": {type: INVESTIGATE_AMOUNT, owner: reconciliation_team, due_within_hours: 24, instructions: Compare the provider amount with fees, penalties and the LMS entry; request a source correction if the payment evidence confirms the amount.}
+  "REVIEW_REQUIRED:recon_review:REFERENCE_MISMATCH": {type: VERIFY_TRANSACTION_REFERENCE, owner: reconciliation_team, due_within_hours: 24, instructions: Verify the provider and LMS transaction references; request correction of the incorrect reference before rechecking.}
+  "REVIEW_REQUIRED:recon_review:WRONG_LOAN": {type: VERIFY_LOAN_REFERENCE, owner: reconciliation_team, due_within_hours: 24, instructions: Confirm the loan against provider evidence; request correction of the LMS loan reference if it is wrong.}
+  "REVIEW_REQUIRED:recon_review:WRONG_CURRENCY": {type: CORRECT_POSTING, owner: reconciliation_team, due_within_hours: 24, instructions: Verify currency from source evidence, correct the LMS posting and recheck; do not force a match.}
+  "REVIEW_REQUIRED:recon_review": {type: MANUAL_REVIEW, owner: ops_reviewer, due_within_hours: 24, instructions: Review the provider and LMS comparison, then choose the action that matches the evidence.}
+  "WAITING_FOR_EVENT:LMS_REPOST_REQUESTED": {type: AWAIT_LMS_REPOST, owner: lms_operations, due_within_hours: 4, instructions: The repost request is recorded. Recheck after the LMS entry is visible and send lms.posting_received.}
+  "WAITING_FOR_EVENT:SOURCE_CORRECTION_REQUESTED": {type: AWAIT_SOURCE_CORRECTION, owner: reconciliation_team, due_within_hours: 4, instructions: The source correction request is recorded. Recheck after the corrected source data is available and send reconciliation.data_corrected.}
+  "WAITING_FOR_EVENT:DUPLICATE_REVERSAL_REQUESTED": {type: AWAIT_DUPLICATE_REVERSAL, owner: lms_operations, due_within_hours: 4, instructions: The duplicate reversal request is recorded. Recheck after the extra LMS posting is reversed and send lms.duplicate_reversed.}
+  "WAITING_FOR_EVENT:PAYMENT_STATUS_RECHECK_REQUESTED": {type: AWAIT_PAYMENT_STATUS, owner: payment_operations, due_within_hours: 4, instructions: Confirm the provider status, then send payment.status_changed to recheck the payment and LMS records.}
+  WAITING_FOR_EVENT: {type: AWAIT_SOURCE_UPDATE, owner: source_operations, due_within_hours: 4, instructions: Waiting for the source update event before reconciliation can resume.}
+  AMOUNT_MISMATCH: {type: INVESTIGATE_AMOUNT, owner: reconciliation_team, due_within_hours: 24, instructions: Compare the provider amount with fees, penalties and the LMS entry; request a source correction if the payment evidence confirms the amount.}
+  REFERENCE_MISMATCH: {type: VERIFY_TRANSACTION_REFERENCE, owner: reconciliation_team, due_within_hours: 24, instructions: Verify the provider and LMS transaction references; request correction of the incorrect reference before rechecking.}
+  WRONG_LOAN: {type: VERIFY_LOAN_REFERENCE, owner: reconciliation_team, due_within_hours: 24, instructions: Confirm the loan against provider evidence; request correction of the LMS loan reference if it is wrong.}
+  WRONG_CURRENCY: {type: CORRECT_POSTING, owner: reconciliation_team, due_within_hours: 24, instructions: LMS posted in a different currency than the provider; correct the posting.}
+  PAYMENT_NOT_SUCCESSFUL: {type: VERIFY_PAYMENT_STATUS, owner: payment_operations, due_within_hours: 4, instructions: Confirm payment status with the provider; do not request an LMS repost unless payment is successful.}
+  LMS_POSTING_NOT_FINAL: {type: CHECK_LMS_POSTING, owner: lms_operations, due_within_hours: 4, instructions: Verify the pending or failed LMS posting and request correction before rechecking.}
+  EXCEPTION: {type: INVESTIGATE, owner: reconciliation_team, due_within_hours: 24, instructions: Investigate field mismatch.}

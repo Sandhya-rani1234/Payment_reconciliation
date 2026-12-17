@@ -1,0 +1,87 @@
+{
+    "report_type": "GENERATE_INVESTIGATION_REPORT",
+    "run_id": "RUN-C2A7D05CA47C",
+    "transaction_id": "TXN1005",
+    "loan_id": "LN1005",
+    "customer_id": "CUS105",
+    "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+    "procedure_title": "Duplicate LMS Posting Investigation",
+    "category": "DUPLICATE_POSTING",
+    "priority": "HIGH",
+    "investigation_conclusion": null,
+    "evidence_sufficient": true,
+    "external_payment": null,
+    "posting_findings": [],
+    "investigation_result": {
+        "investigation_status": "COMPLETED",
+        "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+        "reason_codes": [
+            "DUPLICATE_LMS_POSTINGS_FOUND"
+        ],
+        "transaction_id": "TXN1005",
+        "loan_id": "LN1005",
+        "customer_id": "CUS105",
+        "external_payment_count": 1,
+        "lms_posting_count": 2,
+        "loan_evidence_available": true,
+        "checks": {
+            "external_payment_available": true,
+            "lms_posting_available": true,
+            "loan_evidence_available": true,
+            "duplicate_lms_postings_found": true,
+            "posting_ids_distinct": true
+        },
+        "findings": [
+            {
+                "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND",
+                "duplicate_detected": true,
+                "posting_count": 2,
+                "posting_ids": [
+                    "LMSP5004",
+                    "LMSP5005"
+                ],
+                "posting_details": [
+                    {
+                        "lms_posting_id": "LMSP5004",
+                        "amount": "600",
+                        "currency": "USD",
+                        "posting_status": "POSTED",
+                        "posting_date": "2026-12-01T14:05:00",
+                        "checks": {
+                            "transaction_match": true,
+                            "loan_match": true,
+                            "customer_match": true,
+                            "amount_match": true,
+                            "currency_match": true,
+                            "posting_status_valid": true
+                        }
+                    },
+                    {
+                        "lms_posting_id": "LMSP5005",
+                        "amount": "600",
+                        "currency": "USD",
+                        "posting_status": "POSTED",
+                        "posting_date": "2026-12-01T14:06:00",
+                        "checks": {
+                            "transaction_match": true,
+                            "loan_match": true,
+                            "customer_match": true,
+                            "amount_match": true,
+                            "currency_match": true,
+                            "posting_status_valid": true
+                        }
+                    }
+                ],
+                "conclusion": "Multiple LMS postings exist for the external payment. Review is required."
+            }
+        ],
+        "unsupported_reason_codes": [],
+        "investigation_complete": true,
+        "evidence_sufficient": true,
+        "human_intervention_required": true,
+        "financial_action_performed": false,
+        "investigated_at": "2026-12-10T13:37:45.464531+00:00"
+    },
+    "generated_at": "2026-12-10T13:37:45.465227+00:00",
+    "financial_action_performed": false
+}

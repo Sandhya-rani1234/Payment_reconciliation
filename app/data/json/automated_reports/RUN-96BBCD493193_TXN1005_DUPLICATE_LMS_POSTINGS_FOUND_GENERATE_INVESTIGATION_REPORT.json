@@ -1,0 +1,114 @@
+{
+    "report_type": "GENERATE_INVESTIGATION_REPORT",
+    "run_id": "RUN-96BBCD493193",
+    "transaction_id": "TXN1005",
+    "loan_id": "LN1005",
+    "customer_id": "CUS105",
+    "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+    "procedure_title": "Duplicate LMS Posting Investigation",
+    "category": "DUPLICATE_POSTING",
+    "priority": "HIGH",
+    "investigation_conclusion": "POTENTIAL_DUPLICATE_POSTING",
+    "evidence_sufficient": true,
+    "external_payment": {
+        "amount": "600",
+        "currency": "USD",
+        "payment_status": "SUCCESS",
+        "payment_date": "2026-12-01T14:00:00",
+        "payment_valid": true
+    },
+    "posting_findings": [
+        {
+            "lms_posting_id": "LMSP5004",
+            "posting_date": "2026-12-01T14:05:00",
+            "amount": "600",
+            "currency": "USD",
+            "posting_status": "POSTED",
+            "checks": {
+                "transaction_match": true,
+                "loan_match": true,
+                "customer_match": true,
+                "amount_match": true,
+                "currency_match": true,
+                "posting_status_valid": true
+            },
+            "posting_valid": true
+        },
+        {
+            "lms_posting_id": "LMSP5005",
+            "posting_date": "2026-12-01T14:06:00",
+            "amount": "600",
+            "currency": "USD",
+            "posting_status": "POSTED",
+            "checks": {
+                "transaction_match": true,
+                "loan_match": true,
+                "customer_match": true,
+                "amount_match": true,
+                "currency_match": true,
+                "posting_status_valid": true
+            },
+            "posting_valid": true
+        }
+    ],
+    "investigation_result": {
+        "investigation_status": "COMPLETED",
+        "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+        "transaction_id": "TXN1005",
+        "loan_id": "LN1005",
+        "customer_id": "CUS105",
+        "external_payment": {
+            "amount": "600",
+            "currency": "USD",
+            "payment_status": "SUCCESS",
+            "payment_date": "2026-12-01T14:00:00",
+            "payment_valid": true
+        },
+        "external_payment_count": 1,
+        "lms_posting_count": 2,
+        "posting_findings": [
+            {
+                "lms_posting_id": "LMSP5004",
+                "posting_date": "2026-12-01T14:05:00",
+                "amount": "600",
+                "currency": "USD",
+                "posting_status": "POSTED",
+                "checks": {
+                    "transaction_match": true,
+                    "loan_match": true,
+                    "customer_match": true,
+                    "amount_match": true,
+                    "currency_match": true,
+                    "posting_status_valid": true
+                },
+                "posting_valid": true
+            },
+            {
+                "lms_posting_id": "LMSP5005",
+                "posting_date": "2026-12-01T14:06:00",
+                "amount": "600",
+                "currency": "USD",
+                "posting_status": "POSTED",
+                "checks": {
+                    "transaction_match": true,
+                    "loan_match": true,
+                    "customer_match": true,
+                    "amount_match": true,
+                    "currency_match": true,
+                    "posting_status_valid": true
+                },
+                "posting_valid": true
+            }
+        ],
+        "distinct_posting_ids": true,
+        "loan_evidence_matches": true,
+        "evidence_sufficient": true,
+        "potential_duplicate": true,
+        "conclusion": "POTENTIAL_DUPLICATE_POSTING",
+        "human_intervention_required": true,
+        "financial_action_performed": false,
+        "investigated_at": "2026-12-10T13:34:25.824304+00:00"
+    },
+    "generated_at": "2026-12-10T13:34:25.824848+00:00",
+    "financial_action_performed": false
+}

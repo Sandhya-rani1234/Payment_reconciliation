@@ -1,0 +1,76 @@
+start: reconcile
+nodes:
+  reconcile:
+    type: phase
+    steps:
+      - {id: payment, agent: fetcher, stage: FETCHING, params: {source: external_payment}}
+      - {id: lms, agent: fetcher, stage: FETCHING, params: {source: lms_posting}}
+      - {id: lms_rows, agent: fetcher, stage: FETCHING, params: {source: lms_posting_rows}}
+      - {id: loan, agent: fetcher, stage: FETCHING, depends_on: [payment], params: {source: loan_master}}
+      - {id: normalize, agent: normalizer, stage: NORMALIZING, depends_on: [payment, lms, loan], params: {schema: recon}}
+      - {id: completeness, agent: completeness, stage: NORMALIZING, depends_on: [normalize],
+         params: {required_steps: [payment, lms, loan],
+                  required_fields: [txn_id, loan_id, amount, currency, payment_status, lms_txn_ref, lms_loan_id, lms_amount, lms_currency, posting_status, lms_posting_count, paid_at, loan_status]}}
+      - {id: match, agent: matcher, stage: EVALUATING, depends_on: [normalize], params: {comparison_set: recon}}
+      - {id: classify, agent: classifier, stage: EVALUATING, depends_on: [completeness, match], params: {ruleset: recon}}
+    route:
+      decision_from: steps.classify.data.outcome
+      outcomes:
+        MATCHED:       {status: COMPLETED, reason_code: "{steps.classify.data.reason_code}"}
+        EXCEPTION:     {status: REVIEW_REQUIRED, next: recon_review, reason_code: "{steps.classify.data.reason_code}"}
+        MANUAL_REVIEW: {status: REVIEW_REQUIRED, next: recon_review, reason_code: "{steps.classify.data.reason_code}"}
+        CLOSED_LOAN_PAYMENT:
+          status: EXCEPTION
+          reason_code: PAYMENT_AFTER_LOAN_CLOSURE
+          handoff: {use_case: closed_loan_payment, input: {txn_id: "{input.txn_id}"}}
+  recon_review:
+    type: gate
+    role: ops_reviewer
+    decisions:
+      REQUEST_LMS_REPOST:
+        status: WAITING_FOR_EVENT
+        next: reconcile
+        reason_code: LMS_REPOST_REQUESTED
+        wait: {event_type: lms.posting_received}
+        requires:
+          all:
+            - {path: steps.classify.data.reason_code, op: eq, value: MISSING_POSTING}
+            - {path: canonical.payment_status, op: eq, value: SUCCESS}
+            - {path: steps.lms.status, op: eq, value: NOT_FOUND}
+        requires_message: Request an LMS repost only when a successful payment has no LMS posting
+        comment_required: true
+      REQUEST_SOURCE_CORRECTION:
+        status: WAITING_FOR_EVENT
+        next: reconcile
+        reason_code: SOURCE_CORRECTION_REQUESTED
+        wait: {event_type: reconciliation.data_corrected}
+        requires:
+          path: steps.classify.data.reason_code
+          op: in
+          value: [REFERENCE_MISMATCH, WRONG_LOAN, AMOUNT_MISMATCH, WRONG_CURRENCY, LMS_POSTING_NOT_FINAL]
+        requires_message: Source correction is available only for a confirmed payment or posting mismatch
+        comment_required: true
+      REQUEST_DUPLICATE_REVERSAL:
+        status: WAITING_FOR_EVENT
+        next: reconcile
+        reason_code: DUPLICATE_REVERSAL_REQUESTED
+        wait: {event_type: lms.duplicate_reversed}
+        requires:
+          path: steps.classify.data.reason_code
+          op: eq
+          value: DUPLICATE_LMS_POSTING
+        requires_message: Request reversal only after confirming the LMS transaction has duplicate postings
+        comment_required: true
+      VERIFY_PAYMENT_STATUS:
+        status: WAITING_FOR_EVENT
+        next: reconcile
+        reason_code: PAYMENT_STATUS_RECHECK_REQUESTED
+        wait: {event_type: payment.status_changed}
+        requires:
+          any:
+            - {path: canonical.payment_status, op: ne, value: SUCCESS}
+            - {path: steps.payment.status, op: eq, value: NOT_FOUND}
+        requires_message: Verify the provider status before requesting an LMS repost
+        comment_required: true
+      RECHECK: {status: RESUMING, next: reconcile}
+      RAISE_EXCEPTION: {status: EXCEPTION, reason_code: MANUAL_EXCEPTION, comment_required: true}

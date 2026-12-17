@@ -1,0 +1,167 @@
+{
+  "run_id": "RUN-64C29F1F6874",
+  "transaction_id": "TXN1019",
+  "reason_code": "PAYMENT_AND_POSTING_CURRENCIES_DIFFER",
+  "action": "GENERATE_CURRENCY_COMPARISON_REPORT",
+  "decision": {
+    "outcome": "EXCEPTION",
+    "reason_codes": [
+      "PAYMENT_AND_POSTING_CURRENCIES_DIFFER"
+    ],
+    "rule_results": [
+      {
+        "rule_id": "RECON-001",
+        "rule_version": "1.0",
+        "result": "PASS",
+        "rationale_code": "ONE_EXTERNAL_PAYMENT_FOUND",
+        "evidence_refs": [
+          "EXT:TXN1019"
+        ]
+      },
+      {
+        "rule_id": "RECON-002",
+        "rule_version": "1.0",
+        "result": "PASS",
+        "rationale_code": "LOAN_EVIDENCE_AVAILABLE",
+        "evidence_refs": [
+          "LOAN:LN1019"
+        ]
+      },
+      {
+        "rule_id": "RECON-003",
+        "rule_version": "1.0",
+        "result": "PASS",
+        "rationale_code": "PAYMENT_SUCCESSFUL",
+        "evidence_refs": [
+          "EXT:TXN1019"
+        ]
+      },
+      {
+        "rule_id": "RECON-004",
+        "rule_version": "1.0",
+        "result": "PASS",
+        "rationale_code": "ONE_LMS_POSTING_FOUND",
+        "evidence_refs": [
+          "LMS:LMSP5019"
+        ]
+      },
+      {
+        "rule_id": "RECON-005",
+        "rule_version": "1.0",
+        "result": "PASS",
+        "rationale_code": "ALL_LMS_POSTINGS_POSTED",
+        "evidence_refs": [
+          "LMS:LMSP5019"
+        ]
+      },
+      {
+        "rule_id": "RECON-006",
+        "rule_version": "1.0",
+        "result": "PASS",
+        "rationale_code": "PAYMENT_AND_POSTING_AMOUNTS_MATCH",
+        "evidence_refs": [
+          "EXT:TXN1019",
+          "LMS:LMSP5019"
+        ]
+      },
+      {
+        "rule_id": "RECON-007",
+        "rule_version": "1.0",
+        "result": "FAIL",
+        "rationale_code": "PAYMENT_AND_POSTING_CURRENCIES_DIFFER",
+        "evidence_refs": [
+          "EXT:TXN1019",
+          "LMS:LMSP5019"
+        ]
+      },
+      {
+        "rule_id": "RECON-008",
+        "rule_version": "1.0",
+        "result": "PASS",
+        "rationale_code": "PAYMENT_AND_LOAN_IDENTIFIERS_MATCH",
+        "evidence_refs": [
+          "EXT:TXN1019",
+          "LOAN:LN1019"
+        ]
+      }
+    ],
+    "evidence_refs": [
+      "EXT:TXN1019",
+      "LOAN:LN1019",
+      "LMS:LMSP5019"
+    ],
+    "next_action": "Investigate the failed business rules and follow the applicable SOP.",
+    "review_queue": null
+  },
+  "sop_decision": {
+    "exception_type": "PAYMENT_AND_POSTING_CURRENCIES_DIFFER",
+    "proposed_action": "AUTO_INVESTIGATE",
+    "action_reason": "Generate a currency comparison report and create or reuse an exception case. Do not perform currency conversion or adjust financial values automatically.",
+    "evidence_sufficient": false,
+    "human_intervention_required": false,
+    "approval_required": false,
+    "required_actions": [
+      "Retrieve the external payment record.",
+      "Retrieve all related LMS posting records.",
+      "Compare the external payment currency with the LMS posting currency.",
+      "Verify the loan currency from the loan details.",
+      "Record all currency values and identify the mismatch.",
+      "Check whether the available records contain an authorized currency conversion reference.",
+      "GENERATE_CURRENCY_COMPARISON_REPORT",
+      "CREATE_OR_REUSE_EXCEPTION_CASE",
+      "RECORD_AUDIT_EVENT"
+    ],
+    "policy_reference": "UC-RECON-SOP-1.0",
+    "policy_status": "SAMPLE_FOR_DEVELOPMENT",
+    "execution_allowed": true,
+    "recommended_disposition": "AUTO_INVESTIGATE",
+    "automatic_refund_allowed": false,
+    "next_actor": "INVESTIGATION_AGENT",
+    "recommendation_reason": "Applicable SOP procedures authorize read-only investigation and listed non-financial actions. Financial source records will not be changed."
+  },
+  "investigation_result": {
+    "investigation_status": "COMPLETED",
+    "exception_type": "PAYMENT_AND_POSTING_CURRENCIES_DIFFER",
+    "reason_codes": [
+      "CURRENCY_MISMATCH"
+    ],
+    "transaction_id": "TXN1019",
+    "loan_id": "LN1019",
+    "customer_id": "CUS119",
+    "external_payment_count": 1,
+    "lms_posting_count": 1,
+    "loan_evidence_available": true,
+    "checks": {
+      "external_payment_available": true,
+      "lms_posting_available": true,
+      "loan_evidence_available": true,
+      "matching_payment_posting_pairs": 1
+    },
+    "findings": [
+      {
+        "reason_code": "CURRENCY_MISMATCH",
+        "finding_status": "CONFIRMED",
+        "issue_detected": true,
+        "conclusion": "Currency comparison completed for matching records.",
+        "comparisons": [
+          {
+            "payment_currency": "EUR",
+            "posting_currency": "USD",
+            "currency_match": false
+          }
+        ]
+      }
+    ],
+    "evidence_assessments": {
+      "CURRENCY_MISMATCH": true
+    },
+    "unsupported_reason_codes": [],
+    "investigation_complete": true,
+    "evidence_sufficient": true,
+    "human_intervention_required": true,
+    "financial_action_performed": false,
+    "investigated_at": "2026-12-10T17:53:29.386688+00:00"
+  },
+  "financial_action_performed": false,
+  "source_data_modified": false
+}

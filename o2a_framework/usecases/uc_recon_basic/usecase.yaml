@@ -9,6 +9,7 @@ trigger:
   input_schema:
     txn_id: {type: str, required: true, pattern: "^TX-\\d{4,}$"}
 case_key: "RECON:{input.txn_id}"
+batch: {source: payment_feed, input: {txn_id: "{row.txn_id}"}, max_concurrency: 4}
 files: {sources: sources.yaml, schema: schema.yaml, workflow: workflow.yaml, rules: rules.yaml, outputs: outputs.yaml}
 output_states: [COMPLETED, EXCEPTION, REVIEW_REQUIRED, TECHNICAL_ERROR]
 explicit_unknowns: [Amount tolerance not approved (0.00)]

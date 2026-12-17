@@ -1,0 +1,455 @@
+[
+    {
+        "case_id": "CASE-TXN1002",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.897426+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1004",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.898182+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.898820+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1006",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.899533+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1008",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.900163+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1010",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.900816+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1016",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.901413+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1019",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.902238+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1021",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.902831+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1022",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.903466+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1023",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.904047+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1024",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.904635+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1025",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.905246+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1026",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.906068+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1027",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.906964+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1017",
+        "action": "CASE_CREATED",
+        "performed_by": "SYSTEM",
+        "details": "Case created from reconciliation exception.",
+        "timestamp": "2026-12-10T08:02:19.907708+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "CASE_CREATED_BY_AUTOMATION",
+        "performed_by": "UC_RECON_ACTION_EXECUTOR",
+        "details": {
+            "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+            "transaction_id": "TXN1005",
+            "loan_id": "LN1005",
+            "customer_id": "CUS105",
+            "run_id": "RUN-96BBCD493193"
+        },
+        "timestamp": "2026-12-10T13:34:25.828812+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "AUTOMATED_INVESTIGATION_COMPLETED",
+        "performed_by": "UC_RECON_ACTION_EXECUTOR",
+        "details": {
+            "run_id": "RUN-96BBCD493193",
+            "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+            "investigation_conclusion": "POTENTIAL_DUPLICATE_POSTING",
+            "evidence_sufficient": true,
+            "financial_action_performed": false
+        },
+        "timestamp": "2026-12-10T13:34:25.830164+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "AUTOMATED_INVESTIGATION_COMPLETED",
+        "performed_by": "UC_RECON_ACTION_EXECUTOR",
+        "details": {
+            "run_id": "RUN-C2A7D05CA47C",
+            "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+            "investigation_conclusion": null,
+            "evidence_sufficient": true,
+            "financial_action_performed": false
+        },
+        "timestamp": "2026-12-10T13:37:45.470996+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "AUTOMATED_INVESTIGATION_COMPLETED",
+        "performed_by": "UC_RECON_ACTION_EXECUTOR",
+        "details": {
+            "run_id": "RUN-35AF3B4EAE31",
+            "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+            "investigation_conclusion": null,
+            "evidence_sufficient": true,
+            "financial_action_performed": false
+        },
+        "timestamp": "2026-12-10T13:51:47.508978+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "AUTOMATED_INVESTIGATION_COMPLETED",
+        "performed_by": "SYSTEM",
+        "details": {
+            "run_id": "RUN-6EB30CBAE480",
+            "exception_type": "DUPLICATE_LMS_POSTINGS_FOUND",
+            "evidence_sufficient": true,
+            "financial_action_performed": false
+        },
+        "timestamp": "2026-12-10T15:17:10.134156+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1002",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-B1D490754062",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_AMOUNTS_DIFFER"
+        },
+        "timestamp": "2026-12-10T17:53:24.616040+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1004",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-3ED9E0345CEF",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_NOT_SUCCESSFUL"
+        },
+        "timestamp": "2026-12-10T17:53:25.445890+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-06BC4C2D2FF7",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND"
+        },
+        "timestamp": "2026-12-10T17:53:25.875119+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1008",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-1E01A4BB7AAA",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "LMS_POSTING_NOT_POSTED"
+        },
+        "timestamp": "2026-12-10T17:53:27.044755+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1010",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-5B93C4FDE7B1",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_NOT_SUCCESSFUL"
+        },
+        "timestamp": "2026-12-10T17:53:27.489873+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1016",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-6D1BD2FC2BFD",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND"
+        },
+        "timestamp": "2026-12-10T17:53:28.621330+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1019",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-64C29F1F6874",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_CURRENCIES_DIFFER"
+        },
+        "timestamp": "2026-12-10T17:53:29.405466+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1022",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-9EAB508F4808",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_AMOUNTS_DIFFER"
+        },
+        "timestamp": "2026-12-10T17:53:30.484655+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1023",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-5A9F3858180A",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_AMOUNTS_DIFFER"
+        },
+        "timestamp": "2026-12-10T17:53:30.873779+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1023",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-5A9F3858180A",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_CURRENCIES_DIFFER"
+        },
+        "timestamp": "2026-12-10T17:53:30.879518+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1024",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-37FBBBD81AB5",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_NOT_SUCCESSFUL"
+        },
+        "timestamp": "2026-12-10T17:53:31.251280+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1002",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-43E722F0EF3A",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_AMOUNTS_DIFFER"
+        },
+        "timestamp": "2026-12-10T18:08:20.767282+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1004",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-DACB2F57C09B",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_NOT_SUCCESSFUL"
+        },
+        "timestamp": "2026-12-10T18:08:21.587002+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-6B43204DACAA",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND"
+        },
+        "timestamp": "2026-12-10T18:08:22.005425+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1008",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-46A8EA493F41",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "LMS_POSTING_NOT_POSTED"
+        },
+        "timestamp": "2026-12-10T18:08:23.366825+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1010",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-98342286C875",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_NOT_SUCCESSFUL"
+        },
+        "timestamp": "2026-12-10T18:08:23.925717+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1016",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-C2FBCEC647F9",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND"
+        },
+        "timestamp": "2026-12-10T18:08:25.167062+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1019",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-030C992536BD",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_CURRENCIES_DIFFER"
+        },
+        "timestamp": "2026-12-10T18:08:26.022672+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1022",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-CBFC6883DB43",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_AMOUNTS_DIFFER"
+        },
+        "timestamp": "2026-12-10T18:08:27.303867+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1023",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-60AA65B96488",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_AMOUNTS_DIFFER"
+        },
+        "timestamp": "2026-12-10T18:08:27.747917+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1023",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-60AA65B96488",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_AND_POSTING_CURRENCIES_DIFFER"
+        },
+        "timestamp": "2026-12-10T18:08:27.753735+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1024",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-87C0068726C5",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "PAYMENT_NOT_SUCCESSFUL"
+        },
+        "timestamp": "2026-12-10T18:08:28.208459+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1005",
+        "action": "AGENT_ACTION_COMPLETED",
+        "performed_by": "SYSTEM_AGENT",
+        "details": {
+            "run_id": "RUN-7F351E4D5331",
+            "action": "RECORD_AUDIT_EVENT",
+            "reason_code": "DUPLICATE_LMS_POSTINGS_FOUND"
+        },
+        "timestamp": "2026-12-10T18:25:16.323290+00:00"
+    },
+    {
+        "case_id": "CASE-TXN1006",
+        "action": "OPERATIONS_REVIEW_SUBMITTED",
+        "performed_by": "Sandhya Rani",
+        "details": {
+            "reviewer_name": "Sandhya Rani",
+            "decision": "ESCALATE",
+            "checks": {
+                "closure_timing_verified": false,
+                "settlement_verified": false,
+                "suspense_verified": false,
+                "previous_refund_checked": false,
+                "sop_reviewed": false
+            },
+            "all_checks_passed": false,
+            "comments": "need to check",
+            "recommended_amount": null,
+            "currency": null,
+            "evidence_refs": [],
+            "reviewed_at": "2026-12-10T18:51:31.323556+00:00",
+            "new_case_status": "ESCALATED"
+        },
+        "timestamp": "2026-12-10T18:51:31.347887+00:00"
+    }
+]

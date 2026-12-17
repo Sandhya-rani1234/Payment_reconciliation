@@ -82,6 +82,11 @@ nodes:
     decisions:
       APPROVE: {status: RESUMING, next: execute_refund}
       REJECT:  {status: EXCEPTION, reason_code: FINANCE_REJECTED, comment_required: true}
+      REQUEST_RECHECK:
+        status: REVIEW_REQUIRED
+        next: ops_review
+        reason_code: FINANCE_REQUESTED_RECHECK
+        comment_required: true
 
   execute_refund:
     type: phase

@@ -6,6 +6,7 @@ checkpoints every node and audits every action. No use-case field names appear h
 """
 from __future__ import annotations
 
+import asyncio
 import uuid
 from pathlib import Path
 from typing import Any, Optional
@@ -97,6 +98,62 @@ class Engine:
                          "rule_version": pkg.rule_version, "runtime": self.runtime.name})
         await self._advance(cid)
         return self.result(cid)
+
+    async def run_batch(self, use_case: str, trigger: str = "scheduler",
+                        limit: Optional[int] = None) -> dict:
+        pkg = self._pkg(use_case)
+        spec = pkg.manifest.batch
+        if not spec:
+            raise InputError(f"{use_case} has no batch source configured")
+        src = pkg.sources[spec["source"]]
+        batch_id = "BAT-" + uuid.uuid4().hex[:10].upper()
+        started_at = utcnow()
+        resp = await self.adapters[src.adapter].fetch(src, render(src.params, {}), batch_id)
+        if resp.status != "OK":
+            raise GateError(503, "batch source unavailable")
+        rows = resp.data if isinstance(resp.data, list) else [resp.data]
+        if limit:
+            rows = rows[:limit]
+        sem = asyncio.Semaphore(int(spec.get("max_concurrency", 4)))
+        known = {r["case_key"] for r in self.repo.list_runs() if r["use_case"] == use_case}
+
+        async def one(row: dict) -> dict:
+            payload = render(spec["input"], {"row": row})
+            async with sem:
+                try:
+                    result = await self.start(use_case, payload, trigger=f"{trigger}:{batch_id}")
+                    return {
+                        "input": payload,
+                        "correlation_id": result.correlation_id,
+                        "case_key": result.case_key,
+                        "status": result.status,
+                        "reason_code": result.reason_code,
+                        "duplicate": result.case_key in known,
+                        "exception": (result.exception or {}).get("type"),
+                        "handed_to": [link["case_key"] for link in result.links
+                                      if link.get("relation") == "handoff"],
+                    }
+                except InputError as exc:
+                    return {"input": payload, "status": "INPUT_REJECTED", "error": str(exc)}
+
+        results = await asyncio.gather(*(one(row) for row in rows))
+        by_status: dict[str, int] = {}
+        for item in results:
+            by_status[item["status"]] = by_status.get(item["status"], 0) + 1
+        return {
+            "batch_id": batch_id,
+            "use_case": use_case,
+            "trigger": trigger,
+            "source": src.alias,
+            "started_at": started_at,
+            "finished_at": utcnow(),
+            "total": len(results),
+            "new_runs": sum(1 for item in results if item.get("correlation_id") and not item["duplicate"]),
+            "duplicates": sum(1 for item in results if item.get("duplicate")),
+            "handoffs": sum(len(item.get("handed_to", [])) for item in results),
+            "by_status": by_status,
+            "results": results,
+        }
 
     async def submit_decision(self, cid: str, gate_id: str, actor: str, decision: str, comment: str = "",
                               checklist: Optional[dict] = None, simulated: bool = False) -> DecisionResult:
@@ -418,9 +475,14 @@ class Engine:
         pending = None
         node = pkg.workflow.nodes.get(run["current_node"] or "")
         if status == S.REVIEW_REQUIRED.value and node and node.type == "gate":
+            refund_amount = ctx.get("canonical", {}).get("approved_amount") or \
+                            ctx.get("canonical", {}).get("refund_amount") or \
+                            ctx.get("canonical", {}).get("amount")
             pending = {"gate": run["current_node"], "description": node.description, "role": node.role,
                        "required_level": get_path(ctx, node.level_from) if node.level_from else None,
                        "checklist": node.checklist, "segregation_from": node.segregation_from,
+                       "refund_amount": refund_amount,
+                       "currency": ctx.get("canonical", {}).get("currency"),
                        "decisions": {d: {"comment_required": g.comment_required} for d, g in node.decisions.items()}}
         return DecisionResult(
             pending_gate=pending,

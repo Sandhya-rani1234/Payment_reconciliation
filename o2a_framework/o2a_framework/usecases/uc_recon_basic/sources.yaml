@@ -1,0 +1,31 @@
+sources:
+  payment_feed:
+    adapter: db
+    description: Daily provider payment feed (Teradata-style fixture); one run per row in batch mode
+    config:
+      table: ext_payments
+      mode: many
+      query: "SELECT txn_id, paid_at FROM ext_payments ORDER BY paid_at, txn_id"
+  external_payment:
+    adapter: api
+    config: {service: payment_provider, method: GET, path: "/payments/{p.txn_id}"}
+    params: {txn_id: "{input.txn_id}"}
+  lms_posting:
+    adapter: db
+    config:
+      table: lms_postings
+      query: "SELECT txn_ref, loan_id, amount, currency, posting_status FROM lms_postings WHERE txn_ref = :txn_ref ORDER BY posted_at LIMIT 1"
+    params: {txn_ref: "{input.txn_id}"}
+  lms_posting_rows:
+    adapter: db
+    config:
+      table: lms_postings
+      mode: many
+      query: "SELECT txn_ref, loan_id, amount, currency, posting_status FROM lms_postings WHERE txn_ref = :txn_ref"
+    params: {txn_ref: "{input.txn_id}"}
+  loan_master:
+    adapter: db
+    config:
+      table: loan_master
+      query: "SELECT loan_id, status, effective_closure_date, closed_at FROM loan_master WHERE loan_id = :loan_id"
+    params: {loan_id: "{steps.payment.data.loan_ref}"}

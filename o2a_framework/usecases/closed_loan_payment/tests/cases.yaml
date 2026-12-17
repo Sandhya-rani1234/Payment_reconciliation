@@ -48,6 +48,16 @@ cases:
       - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: REJECT, comment: Open fee dispute; offset first}}
       - {expect: {status: EXCEPTION, reason_code: FINANCE_REJECTED, next_action: OPS_RECHECK_OR_ESCALATE}}
 
+  - id: CLP-05A
+    label: exception
+    title: Finance requests recheck with details -> returned to Operations Reviewer
+    steps:
+      - {start: {txn_id: TX-9005}}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: RECOMMEND_REFUND}}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: REQUEST_RECHECK}, expect_error: 422}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: REQUEST_RECHECK, comment: Please reconcile the suspense ledger and provide updated closure evidence}}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: FINANCE_REQUESTED_RECHECK, next_action: OPS_REVIEW, exception_state: OPEN}}
+
   - id: CLP-06
     label: exception
     title: Provider fails the refund -> escalate for alternate instrument

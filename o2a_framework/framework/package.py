@@ -91,6 +91,7 @@ class Manifest(BaseModel):
     sla_hours: dict[str, int] = Field(default_factory=dict)
     output_states: list[str] = Field(default_factory=list)
     explicit_unknowns: list[str] = Field(default_factory=list)
+    batch: Optional[dict[str, Any]] = None
 
 
 class UseCasePackage(BaseModel):
@@ -164,6 +165,8 @@ def load_package(root: str | Path, agent_names: set[str]) -> UseCasePackage:
 def validate_package(pkg: UseCasePackage, agent_names: set[str]) -> None:
     wf = pkg.workflow
     errors = []
+    if pkg.manifest.batch and pkg.manifest.batch.get("source") not in pkg.sources:
+        errors.append(f"batch source '{pkg.manifest.batch.get('source')}' not in sources.yaml")
     if wf.start not in wf.nodes:
         errors.append(f"start node {wf.start} not defined")
     rulesets = pkg.rules.get("rulesets", {})

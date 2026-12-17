@@ -1,0 +1,79 @@
+# Source-of-record bindings (plan section 5, step 3: Connect). Aliases only; adapters are generic.
+sources:
+  payment_feed:
+    adapter: db
+    description: Daily provider payment feed (Teradata-style fixture); one run per row in batch mode
+    config:
+      table: ext_payments
+      mode: many
+      query: "SELECT txn_id, paid_at FROM ext_payments ORDER BY paid_at, txn_id"
+  external_payment:
+    adapter: api
+    description: Payment provider record (Teradata-style fixture behind mock GET)
+    config: {service: payment_provider, method: GET, path: "/payments/{p.txn_id}"}
+    params: {txn_id: "{input.txn_id}"}
+  provider_settlement:
+    adapter: api
+    description: Provider settlement confirmation
+    config: {service: payment_provider, method: GET, path: "/settlements/{p.txn_id}"}
+    params: {txn_id: "{input.txn_id}"}
+  loan_master:
+    adapter: db
+    description: Loan Master (status, effective closure date, closure timestamp)
+    config:
+      table: loan_master
+      version_column: record_version
+      query: >
+        SELECT loan_id, status, effective_closure_date, closed_at, borrower_id, record_version
+        FROM loan_master WHERE loan_id = :loan_id
+    params: {loan_id: "{steps.payment.data.loan_ref}"}
+  lms_posting:
+    adapter: db
+    description: LMS posting / suspense record for the transaction
+    config:
+      table: lms_postings
+      query: >
+        SELECT txn_ref, loan_id, amount, currency, posting_status, suspense_account, unapplied_amount, posted_at
+        FROM lms_postings WHERE txn_ref = :txn_ref
+    params: {txn_ref: "{input.txn_id}"}
+  refund_ledger:
+    adapter: db
+    description: All refunds ever raised for the transaction
+    config:
+      table: refund_ledger
+      mode: many
+      query: >
+        SELECT refund_id, amount, currency, status, approval_ref, failure_reason
+        FROM refund_ledger WHERE txn_ref = :txn_ref
+    params: {txn_ref: "{input.txn_id}"}
+  lms_entries:
+    adapter: db
+    description: LMS journal entries for the transaction
+    config:
+      table: lms_entries
+      mode: many
+      query: >
+        SELECT entry_id, entry_type, amount, refund_id, debit, credit, posted_at
+        FROM lms_entries WHERE txn_ref = :txn_ref
+    params: {txn_ref: "{input.txn_id}"}
+  closure_statement:
+    adapter: document
+    description: Loan closure statement PDF (synthetic)
+    required: false
+    config: {document_type: LOAN_CLOSURE_STATEMENT, filename: "closure_statement_{p.loan_id}.pdf"}
+    params: {loan_id: "{steps.loan.data.loan_id}"}
+  refund_create:
+    adapter: api
+    description: Provider refund instruction (side effect, idempotent)
+    side_effect: true
+    config: {service: payment_provider, method: POST, path: "/refunds"}
+  refund_status:
+    adapter: api
+    description: Provider refund status
+    config: {service: payment_provider, method: GET, path: "/refunds/{p.refund_id}"}
+    params: {refund_id: "{steps.refund_submit.data.refund_id}"}
+  lms_reversal_post:
+    adapter: api
+    description: LMS suspense reversal posting (side effect, idempotent)
+    side_effect: true
+    config: {service: lms_api, method: POST, path: "/lms/suspense-reversals"}

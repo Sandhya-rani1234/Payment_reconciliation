@@ -23,7 +23,7 @@ next_actions:
      instructions: "Validate timeline, closure statement, settlement, suspense funds and refund ledger against evidence; recommend refund, recheck, hold or reject."}
   "REVIEW_REQUIRED:finance_approval":
     {type: FINANCE_APPROVAL, owner: finance_approver, due_within_hours: 24,
-     instructions: "Approve or reject the refund within your authority level; approver must not be the ops reviewer."}
+     instructions: "Approve, reject, or request recheck with additional evidence within your authority level; approver must not be the ops reviewer."}
   WAITING_FOR_DOCUMENT:
     {type: OBTAIN_DOCUMENT, owner: loan_servicing, due_within_hours: 48,
      instructions: "File the loan closure statement; the run resumes automatically on document.received."}
@@ -53,6 +53,9 @@ next_actions:
   FINANCE_REJECTED:
     {type: OPS_RECHECK_OR_ESCALATE, owner: ops_reviewer, due_within_hours: 24,
      instructions: "Finance rejected the refund; review the rejection reason, then recheck or escalate."}
+  FINANCE_REQUESTED_RECHECK:
+    {type: OPS_RECHECK_OR_ESCALATE, owner: ops_reviewer, due_within_hours: 24,
+     instructions: "Finance requested additional detail or reconciliation recheck. Review the finance comment and attached evidence."}
   REFUND_FAILED:
     {type: ESCALATE_ALTERNATE_INSTRUMENT, owner: finance_ops, due_within_hours: 24,
      instructions: "Provider failed the refund; contact borrower for an alternate refund instrument."}

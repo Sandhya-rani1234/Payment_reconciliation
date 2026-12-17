@@ -1,0 +1,137 @@
+# Deterministic rules (SOP-01 / SOP-02). Versioned; every rule cites its SOP clause.
+version: CLP-RULES-1.0.0
+status: DRAFT - synthetic thresholds pending business owner approval
+
+tables:
+  approval_matrix:            # SOP-02 §4 (order = authority rank)
+    - {level: L1, role: Finance Approver, max: 1000}
+    - {level: L2, role: Finance Manager, max: 10000}
+    - {level: L3, role: Financial Controller, max: null}
+
+comparisons:
+  assessment:
+    - {id: closure_date_doc_vs_master, description: Closure statement date equals Loan Master effective closure date,
+       left: canonical.doc_effective_closure_date, right: canonical.effective_closure_date, op: eq}
+    - {id: loan_id_doc_vs_master, description: Closure statement loan id equals Loan Master,
+       left: canonical.doc_loan_id, right: canonical.loan_id, op: eq_ci}
+    - {id: amount_payment_vs_settlement, description: Provider settled amount equals paid amount,
+       left: canonical.amount, right: canonical.settled_amount, op: abs_tol, tolerance: "0.00", tolerance_approved: false}
+    - {id: txn_payment_vs_lms, description: LMS posting references the provider transaction,
+       left: canonical.txn_id, right: canonical.lms_txn_ref, op: eq}
+    - {id: loan_payment_vs_lms, description: LMS posting is on the same loan,
+       left: canonical.loan_id, right: canonical.lms_loan_id, op: eq_ci}
+    - {id: amount_payment_vs_lms, description: LMS posted amount equals paid amount,
+       left: canonical.amount, right: canonical.lms_amount, op: abs_tol, tolerance: "0.00", tolerance_approved: false}
+    - {id: currency_payment_vs_lms, description: LMS posting currency equals payment currency,
+       left: canonical.currency, right: canonical.lms_currency, op: eq}
+  verification:
+    - {id: refund_amount_vs_approved, description: Settled refund equals approved amount,
+       left: canonical.refund_amount, right: canonical.approved_amount, op: abs_tol, tolerance: "0.00", tolerance_approved: false}
+
+rulesets:
+  eligibility:
+    unknown_outcome: {outcome: HOLD, reason_code: EVIDENCE_UNKNOWN}
+    rules:
+      - id: R0
+        sop_ref: SOP-01 §5.1
+        description: Mandatory sources returned (payment, settlement, Loan Master, LMS posting, refund ledger)
+        check: {path: steps.completeness.data.complete, op: eq, value: true}
+        on_fail: {outcome: HOLD, reason_code: MISSING_EVIDENCE}
+      - id: R1
+        sop_ref: SOP-01 §5.2
+        description: Loan status is CLOSED (necessary, not sufficient)
+        check: {path: canonical.loan_status, op: eq, value: CLOSED}
+        on_fail: {outcome: STANDARD_RECONCILIATION, reason_code: LOAN_NOT_CLOSED}
+      - id: R2
+        sop_ref: SOP-01 §5.3
+        description: Closure statement is on file
+        check: {path: steps.closure_doc.status, op: eq, value: OK}
+        on_fail: {outcome: WAIT_DOCUMENT, reason_code: CLOSURE_STATEMENT_NOT_ON_FILE}
+      - id: R3
+        sop_ref: SOP-01 §5.3
+        description: Closure statement agrees with Loan Master (loan and effective closure date)
+        check:
+          all:
+            - {path: comparisons.loan_id_doc_vs_master, op: match}
+            - {path: comparisons.closure_date_doc_vs_master, op: match}
+        on_fail: {outcome: HOLD, reason_code: CLOSURE_DATE_CONFLICT}
+      - id: R4
+        sop_ref: SOP-01 §5.4
+        description: Payment was made after the closure timestamp
+        check: {path: canonical.paid_at, op: after, value_path: canonical.closed_at}
+        on_fail: {outcome: STANDARD_RECONCILIATION, reason_code: PAID_BEFORE_CLOSURE}
+      - id: R5
+        sop_ref: SOP-01 §5.5
+        description: Provider settlement confirmed
+        check: {path: canonical.settlement_status, op: eq, value: SETTLED}
+        on_fail: {outcome: HOLD, reason_code: SETTLEMENT_UNCONFIRMED}
+      - id: R6
+        sop_ref: SOP-01 §5.5
+        description: Settled amount equals paid amount (tolerance 0.00, unapproved)
+        check: {path: comparisons.amount_payment_vs_settlement, op: match}
+        on_fail: {outcome: HOLD, reason_code: SETTLEMENT_AMOUNT_MISMATCH}
+      - id: R7
+        sop_ref: SOP-02 §5.1
+        description: No previous or in-flight refund for this transaction
+        check: {path: canonical.active_refund_count, op: eq, value: 0}
+        on_fail: {outcome: STANDARD_RECONCILIATION, reason_code: DUPLICATE_REFUND_PREVENTED}
+      - id: R8
+        sop_ref: SOP-01 §5.6
+        description: LMS posting matches the payment (transaction, loan, amount, currency)
+        check:
+          all:
+            - {path: comparisons.txn_payment_vs_lms, op: match}
+            - {path: comparisons.loan_payment_vs_lms, op: match}
+            - {path: comparisons.amount_payment_vs_lms, op: match}
+            - {path: comparisons.currency_payment_vs_lms, op: match}
+        on_fail: {outcome: HOLD, reason_code: LMS_POSTING_MISMATCH}
+      - id: R9
+        sop_ref: SOP-01 §5.6
+        description: Full amount is held unapplied in closed-loan suspense
+        check:
+          all:
+            - {path: canonical.posting_status, op: eq, value: SUSPENSE}
+            - {path: canonical.unapplied_amount, op: gte, value_path: canonical.amount}
+        on_fail: {outcome: HOLD, reason_code: FUNDS_NOT_IN_SUSPENSE}
+    default: {outcome: ELIGIBLE_FOR_REFUND, reason_code: PAID_AFTER_CLOSURE_REFUND_ELIGIBLE}
+    derive:
+      approval_level: {table: approval_matrix, key_path: canonical.amount, field: level}
+      approval_role: {table: approval_matrix, key_path: canonical.amount, field: role}
+
+  verification:
+    unknown_outcome: {outcome: UNCONFIRMED, reason_code: VERIFICATION_EVIDENCE_MISSING}
+    rules:
+      - id: V1
+        sop_ref: SOP-02 §8
+        description: Refund record exists
+        check: {path: canonical.refund_id, op: present}
+        on_fail: {outcome: UNCONFIRMED, reason_code: REFUND_RECORD_MISSING}
+      - id: V2
+        sop_ref: SOP-02 §6.2
+        description: Refund not failed or returned by provider
+        check: {path: canonical.refund_status, op: not_in, value: [FAILED, RETURNED]}
+        on_fail: {outcome: FAILED, reason_code: REFUND_FAILED}
+      - id: V3
+        sop_ref: SOP-02 §6.2
+        description: Refund settled by provider
+        check: {path: canonical.refund_status, op: eq, value: SETTLED}
+        on_fail: {outcome: PENDING, reason_code: REFUND_PENDING}
+      - id: V4
+        sop_ref: SOP-02 §6.3
+        description: Settled refund equals approved amount
+        check: {path: comparisons.refund_amount_vs_approved, op: match}
+        on_fail: {outcome: UNCONFIRMED, reason_code: REFUND_AMOUNT_MISMATCH}
+      - id: V5
+        sop_ref: SOP-02 §5.2
+        description: Exactly one active refund for the transaction
+        check: {path: canonical.active_refund_count_after, op: eq, value: 1}
+        on_fail: {outcome: UNCONFIRMED, reason_code: DUPLICATE_REFUND_DETECTED}
+      - id: V6
+        sop_ref: SOP-02 §7
+        description: LMS suspense reversal posted once and suspense cleared
+        check:
+          all:
+            - {path: canonical.reversal_count, op: eq, value: 1}
+            - {path: canonical.unapplied_after, op: eq, value: "0.00"}
+        on_fail: {outcome: UNCONFIRMED, reason_code: LEDGER_NOT_UPDATED}
+    default: {outcome: RESOLVED, reason_code: REFUND_SETTLED_AND_ACCOUNTED}

@@ -1,0 +1,212 @@
+[
+    {
+        "transaction_id": "TXN1001",
+        "loan_id": "LN1001",
+        "customer_id": "CUS101",
+        "status": "MATCHED",
+        "reason": "External payment and LMS posting match.",
+        "amount": "500",
+        "currency": "USD",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1002",
+        "loan_id": "LN1002",
+        "customer_id": "CUS102",
+        "status": "AMOUNT_MISMATCH",
+        "reason": "External payment amount differs from LMS posting amount.",
+        "external_amount": "750",
+        "lms_amount": "700"
+    },
+    {
+        "transaction_id": "TXN1003",
+        "loan_id": "LN1003",
+        "customer_id": "CUS103",
+        "status": "MATCHED",
+        "reason": "External payment and LMS posting match.",
+        "amount": "1000",
+        "currency": "INR",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1004",
+        "loan_id": "LN1004",
+        "customer_id": "CUS104",
+        "status": "MISSING_LMS_POSTING",
+        "reason": "External payment has no matching LMS posting.",
+        "external_amount": "300",
+        "external_status": "PENDING",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1005",
+        "loan_id": "LN1005",
+        "customer_id": "CUS105",
+        "status": "DUPLICATE_LMS_POSTING",
+        "reason": "Multiple LMS postings have the same matching key."
+    },
+    {
+        "transaction_id": "TXN1006",
+        "loan_id": "LN1006",
+        "customer_id": "CUS106",
+        "status": "MISSING_LMS_POSTING",
+        "reason": "External payment has no matching LMS posting.",
+        "external_amount": "450",
+        "external_status": "SUCCESS",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1007",
+        "loan_id": "LN1007",
+        "customer_id": "CUS107",
+        "status": "MATCHED",
+        "reason": "External payment and LMS posting match.",
+        "amount": "1500",
+        "currency": "USD",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1008",
+        "loan_id": "LN1008",
+        "customer_id": "CUS108",
+        "status": "LMS_NOT_POSTED",
+        "reason": "LMS posting status is not POSTED.",
+        "posting_status": "PENDING"
+    },
+    {
+        "transaction_id": "TXN1010",
+        "loan_id": "LN1010",
+        "customer_id": "CUS110",
+        "status": "MISSING_LMS_POSTING",
+        "reason": "External payment has no matching LMS posting.",
+        "external_amount": "200",
+        "external_status": "FAILED",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1012",
+        "loan_id": "LN1012",
+        "customer_id": "CUS112",
+        "status": "MATCHED",
+        "reason": "External payment and LMS posting match.",
+        "amount": "1200",
+        "currency": "USD",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1014",
+        "loan_id": "LN1014",
+        "customer_id": "CUS114",
+        "status": "MATCHED",
+        "reason": "External payment and LMS posting match.",
+        "amount": "25000",
+        "currency": "USD",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1016",
+        "loan_id": "LN1016",
+        "customer_id": "CUS116",
+        "status": "DUPLICATE_LMS_POSTING",
+        "reason": "Multiple LMS postings have the same matching key."
+    },
+    {
+        "transaction_id": "TXN1018",
+        "loan_id": "LN1018",
+        "customer_id": "CUS118",
+        "status": "MATCHED",
+        "reason": "External payment and LMS posting match.",
+        "amount": "400",
+        "currency": "EUR",
+        "late_payment": null
+    },
+    {
+        "transaction_id": "TXN1019",
+        "loan_id": "LN1019",
+        "customer_id": "CUS119",
+        "status": "CURRENCY_MISMATCH",
+        "reason": "External payment currency differs from LMS currency.",
+        "external_currency": "EUR",
+        "lms_currency": "USD"
+    },
+    {
+        "transaction_id": "TXN1020",
+        "loan_id": "LN1020",
+        "customer_id": "CUS120",
+        "status": "MATCHED",
+        "reason": "External payment and LMS posting match.",
+        "amount": "1000",
+        "currency": "EUR",
+        "late_payment": true
+    },
+    {
+        "transaction_id": "TXN1021",
+        "loan_id": "LN1021",
+        "customer_id": "CUS121",
+        "status": "PAYMENT_AFTER_LOAN_CLOSING_DATE",
+        "reason": "Payment date is after the loan closing date.",
+        "payment_date": "2026-12-01",
+        "loan_closing_date": "2026-01-08"
+    },
+    {
+        "transaction_id": "TXN1022",
+        "loan_id": "LN1022",
+        "customer_id": "CUS122",
+        "status": "AMOUNT_MISMATCH",
+        "reason": "External payment amount differs from LMS posting amount.",
+        "external_amount": "333.33",
+        "lms_amount": "333.34"
+    },
+    {
+        "transaction_id": "TXN1023",
+        "loan_id": "LN1023",
+        "customer_id": "CUS123",
+        "status": "AMOUNT_MISMATCH",
+        "reason": "External payment amount differs from LMS posting amount.",
+        "external_amount": "440",
+        "lms_amount": "400"
+    },
+    {
+        "transaction_id": "TXN1024",
+        "loan_id": "LN1024",
+        "customer_id": "CUS124",
+        "status": "PAYMENT_NOT_SUCCESSFUL",
+        "reason": "External payment status is not SUCCESS.",
+        "payment_status": "RETURNED"
+    },
+    {
+        "transaction_id": "TXN1025",
+        "loan_id": "LN1025",
+        "customer_id": "CUS125",
+        "status": "PAYMENT_AFTER_LOAN_CLOSING_DATE",
+        "reason": "Payment date is after the loan closing date.",
+        "payment_date": "2026-12-01",
+        "loan_closing_date": "2026-11-30"
+    },
+    {
+        "transaction_id": "TXN1026",
+        "loan_id": "LN1026",
+        "customer_id": "CUS126",
+        "status": "PAYMENT_AFTER_LOAN_CLOSING_DATE",
+        "reason": "Payment date is after the loan closing date.",
+        "payment_date": "2026-12-01",
+        "loan_closing_date": "2026-11-15"
+    },
+    {
+        "transaction_id": "TXN1027",
+        "loan_id": "LN1027",
+        "customer_id": "CUS127",
+        "status": "PAYMENT_AFTER_LOAN_CLOSING_DATE",
+        "reason": "Payment date is after the loan closing date.",
+        "payment_date": "2026-12-02",
+        "loan_closing_date": "2026-12-01"
+    },
+    {
+        "transaction_id": "TXN1017",
+        "loan_id": "LN1017",
+        "customer_id": "CUS117",
+        "status": "MISSING_EXTERNAL_PAYMENT",
+        "reason": "LMS posting has no matching external payment.",
+        "lms_amount": "350"
+    }
+]

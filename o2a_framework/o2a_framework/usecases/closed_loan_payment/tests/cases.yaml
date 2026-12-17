@@ -1,0 +1,146 @@
+# Labeled test pack (plan section 5, step 9). Each case runs in a fresh synthetic environment.
+# label: positive | negative | exception | failure | retry | idempotency | security
+cases:
+  - id: CLP-01
+    label: positive
+    title: Design-doc case TX-9001 - paid after closure, refunded, settled, ledger verified
+    steps:
+      - {start: {txn_id: TX-9001}}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: PAID_AFTER_CLOSURE_REFUND_ELIGIBLE, next_action: OPS_REVIEW, exception_type: PAYMENT_AFTER_LOAN_CLOSURE, exception_state: OPEN}}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: RECOMMEND_REFUND}}
+      - {expect: {status: REVIEW_REQUIRED, next_action: FINANCE_APPROVAL}}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: APPROVE}}
+      - {expect: {status: WAITING_FOR_EVENT, business_outcome: REFUND_IN_PROGRESS}}
+      - {tick: 3}
+      - {expect: {status: COMPLETED, reason_code: REFUND_SETTLED_AND_ACCOUNTED, business_outcome: REFUNDED_AND_RESOLVED, approvals: 2, exception_state: CLOSED}}
+
+  - id: CLP-02
+    label: negative
+    title: Paid before closure -> standard reconciliation, no case
+    steps:
+      - {start: {txn_id: TX-9002}}
+      - {expect: {status: COMPLETED, reason_code: PAID_BEFORE_CLOSURE, business_outcome: STANDARD_RECONCILIATION, exception_type: null}}
+
+  - id: CLP-03
+    label: negative
+    title: Already refunded -> duplicate refund prevented
+    steps:
+      - {start: {txn_id: TX-9003}}
+      - {expect: {status: COMPLETED, reason_code: DUPLICATE_REFUND_PREVENTED}}
+
+  - id: CLP-04
+    label: exception
+    title: Settlement pending -> HOLD; refund recommendation blocked; ops holds
+    steps:
+      - {start: {txn_id: TX-9004}}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: SETTLEMENT_UNCONFIRMED}}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: RECOMMEND_REFUND}, expect_error: 409}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: HOLD, comment: Settlement still pending at provider}}
+      - {expect: {status: EXCEPTION, reason_code: OPS_HOLD_RECHECK, next_action: RECHECK_EVIDENCE, exception_state: OPEN}}
+
+  - id: CLP-05
+    label: exception
+    title: Finance rejects -> EXCEPTION, ops to recheck or escalate
+    steps:
+      - {start: {txn_id: TX-9005}}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: RECOMMEND_REFUND}}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: REJECT}, expect_error: 422}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: REJECT, comment: Open fee dispute; offset first}}
+      - {expect: {status: EXCEPTION, reason_code: FINANCE_REJECTED, next_action: OPS_RECHECK_OR_ESCALATE}}
+
+  - id: CLP-06
+    label: exception
+    title: Provider fails the refund -> escalate for alternate instrument
+    steps:
+      - {start: {txn_id: TX-9006}}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: RECOMMEND_REFUND}}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: APPROVE}}
+      - {tick: 3}
+      - {expect: {status: EXCEPTION, reason_code: REFUND_FAILED, next_action: ESCALATE_ALTERNATE_INSTRUMENT}}
+
+  - id: CLP-07
+    label: security
+    title: USD 15,000 needs L3 - L1 and L2 approvers blocked
+    steps:
+      - {start: {txn_id: TX-9007}}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: RECOMMEND_REFUND}}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: APPROVE}, expect_error: 403}
+      - {decide: {gate: finance_approval, actor: fin.manager@o2a, decision: APPROVE}, expect_error: 403}
+      - {decide: {gate: finance_approval, actor: fin.controller@o2a, decision: APPROVE}}
+      - {tick: 3}
+      - {expect: {status: COMPLETED, reason_code: REFUND_SETTLED_AND_ACCOUNTED}}
+
+  - id: CLP-08
+    label: failure
+    title: Settlement API down -> 2 retries -> TECHNICAL_ERROR; source restored -> retry resumes
+    steps:
+      - {start: {txn_id: TX-9008}}
+      - {expect: {status: TECHNICAL_ERROR, technical_code: DEPENDENCY_UNAVAILABLE, technical_attempts: 3, next_action: RETRY_RUN}}
+      - {control: {clear_outage: TX-9008}}
+      - {retry: true}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: PAID_AFTER_CLOSURE_REFUND_ELIGIBLE}}
+
+  - id: CLP-09
+    label: retry
+    title: Closure statement missing -> WAITING_FOR_DOCUMENT -> document event resumes -> resolved
+    steps:
+      - {start: {txn_id: TX-9009}}
+      - {expect: {status: WAITING_FOR_DOCUMENT, reason_code: CLOSURE_STATEMENT_NOT_ON_FILE, next_action: OBTAIN_DOCUMENT}}
+      - {control: {add_document: LN-9009}}
+      - {event: {event_type: document.received, document_type: LOAN_CLOSURE_STATEMENT}}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: PAID_AFTER_CLOSURE_REFUND_ELIGIBLE}}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: RECOMMEND_REFUND}}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: APPROVE}}
+      - {tick: 3}
+      - {expect: {status: COMPLETED, reason_code: REFUND_SETTLED_AND_ACCOUNTED}}
+
+  - id: CLP-10
+    label: exception
+    title: Closure statement date conflicts with Loan Master -> HOLD
+    steps:
+      - {start: {txn_id: TX-9010}}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: CLOSURE_DATE_CONFLICT}}
+
+  - id: CLP-11
+    label: security
+    title: Segregation of duties - ops reviewer cannot also approve
+    steps:
+      - {start: {txn_id: TX-9001}}
+      - {decide: {gate: ops_review, actor: fin.manager@o2a, decision: RECOMMEND_REFUND}}
+      - {decide: {gate: finance_approval, actor: fin.manager@o2a, decision: APPROVE}, expect_error: 403}
+      - {decide: {gate: finance_approval, actor: ops.reviewer@o2a, decision: APPROVE}, expect_error: 403}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: APPROVE}}
+      - {expect: {status: WAITING_FOR_EVENT}}
+
+  - id: CLP-12
+    label: idempotency
+    title: Duplicate trigger and duplicate event do not duplicate decisions or refunds
+    steps:
+      - {start: {txn_id: TX-9001}}
+      - {start: {txn_id: TX-9001}, expect_same_run: true}
+      - {decide: {gate: ops_review, actor: ops.reviewer@o2a, decision: RECOMMEND_REFUND}}
+      - {decide: {gate: finance_approval, actor: fin.approver@o2a, decision: APPROVE}}
+      - {tick: 3}
+      - {event: {event_type: refund.status_changed, event_id: DUP-1}}
+      - {event: {event_type: refund.status_changed, event_id: DUP-1}, expect_accepted: false}
+      - {expect: {status: COMPLETED, reason_code: REFUND_SETTLED_AND_ACCOUNTED, mock_calls: {"POST /refunds": 1, "POST /lms/suspense-reversals": 1}}}
+
+  - id: CLP-13
+    label: negative
+    title: Invalid trigger input rejected by schema validation
+    steps:
+      - {start: {txn_id: "ABC"}, expect_error: 422}
+
+  - id: CLP-14
+    label: negative
+    title: Active loan with no LMS posting is held for missing evidence, not labelled as a closed-loan payment
+    steps:
+      - {start: {txn_id: TX-9012}}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: MISSING_EVIDENCE, exception_type: MISSING_EVIDENCE, exception_state: OPEN}}
+
+  - id: CLP-15
+    label: negative
+    title: Unknown transaction is held for missing evidence, not labelled as a closed-loan payment
+    steps:
+      - {start: {txn_id: TX-9404}}
+      - {expect: {status: REVIEW_REQUIRED, reason_code: MISSING_EVIDENCE, exception_type: MISSING_EVIDENCE}}

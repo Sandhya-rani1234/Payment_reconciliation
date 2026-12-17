@@ -79,23 +79,8 @@ pre{background:#0f1a2e;color:#d7e1f5;padding:12px;border-radius:8px;overflow:aut
 <div class="toast" id="toast"></div>
 <script>
 {
-const SCEN = [
- ["closed_loan_payment","TX-9001","Design-doc case","Paid USD 500 three days after closure. Full path: agents → Ops → Finance → refund → verify.","Happy path"],
- ["closed_loan_payment","TX-9002","Paid before closure","Payment counted toward closure; agents route it to standard reconciliation.","Auto-closed"],
- ["closed_loan_payment","TX-9003","Already refunded","Refund ledger shows a prior refund; duplicate refund prevented.","Auto-closed"],
- ["closed_loan_payment","TX-9004","Settlement pending","Provider has not settled; policy HOLD. Recommending a refund is blocked.","Exception"],
- ["closed_loan_payment","TX-9005","Finance rejects","Eligible, but the approver rejects (needs a reason).","Exception"],
- ["closed_loan_payment","TX-9006","Refund fails","Provider fails the refund; case escalates for another instrument.","Exception"],
- ["closed_loan_payment","TX-9007","USD 15,000","Needs L3 Financial Controller; L1/L2 approvers are blocked.","Authority"],
- ["closed_loan_payment","TX-9008","Provider API down","Two retries, then TECHNICAL_ERROR. Restore and retry to resume.","Technical failure"],
- ["closed_loan_payment","TX-9009","Closure PDF missing","Waits for the document; resumes on document.received.","Pause / resume"],
- ["closed_loan_payment","TX-9010","Document conflict","Closure statement date disagrees with Loan Master; HOLD.","Exception"],
- ["uc_recon_basic","TX-9001","UC-RECON: closed-loan payment","Reconciliation spots a payment on a closed loan: PAYMENT_AFTER_LOAN_CLOSURE, handed to the closed-loan workflow.","Exception handoff"],
- ["uc_recon_basic","TX-9002","UC-RECON: match","Second use case added as YAML only: provider vs LMS match.","New use case"],
- ["uc_recon_basic","TX-9011","UC-RECON: wrong currency","EUR at provider vs USD in LMS.","New use case"],
-];
 const LABEL = {COMPLETED:"COMPLETED",REVIEW_REQUIRED:"REVIEW REQUIRED",WAITING_FOR_DOCUMENT:"WAITING FOR DOCUMENT",WAITING_FOR_EVENT:"WAITING FOR SETTLEMENT",EXCEPTION:"EXCEPTION",TECHNICAL_ERROR:"TECHNICAL ERROR"};
-const S = {page:"dashboard", cid:null, tab:"rules", runs:[], exc:[], openOnly:true, actors:{}, err:null, busy:false, audit:null};
+const S = {page:"dashboard", cid:null, tab:"rules", runs:[], exc:[], openOnly:true, actors:{}, scenarios:[], lastBatch:null, chat:[], err:null, busy:false, audit:null};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = (c,a) => a==null ? "-" : `${esc(c||"")} ${Number(a).toLocaleString("en-US",{minimumFractionDigits:2})}`;
@@ -115,7 +100,7 @@ function nav(){
   const rv = S.runs.filter(r=>r.status==="REVIEW_REQUIRED");
   const fin = rv.filter(r=>r.current_node==="finance_approval").length;
   const openExc = S.exc.filter(e=>e.exception_state==="OPEN").length;
-  const items=[["dashboard","⌂","Dashboard"],["new","＋","Start a run"],["exceptions","⚑","Cases & exceptions",openExc],["queue","▲","Review queue",rv.length-fin],["approvals","☑","Finance approvals",fin],["help","?","Demo guide"]];
+  const items=[["dashboard","⌂","Dashboard"],["new","＋","Start a run"],["exceptions","⚑","Cases & exceptions",openExc],["queue","▲","Review queue",rv.length-fin],["approvals","☑","Finance approvals",fin],["chat","◉","Chat assistant"],["help","?","Demo guide"]];
   $("#nav").innerHTML = items.map(([k,i,l,b])=>`<button class="${S.page===k?'on':''}" data-go="${k}"><span>${i}</span>${l}${b?`<span class="b">${b}</span>`:""}</button>`).join("");
   $("#hdr").textContent = `${S.runs.length} runs · ${rv.length} waiting on a human`;
 }
@@ -131,12 +116,21 @@ async function render(){
   else if (S.page==="approvals") m.innerHTML = listPage("Finance approvals","Refund proposals waiting for a Finance Approver within authority", S.runs.filter(r=>r.current_node==="finance_approval" && r.status==="REVIEW_REQUIRED"));
   else if (S.page==="help") m.innerHTML = help();
   else if (S.page==="exceptions") m.innerHTML = exceptionsPage();
+  else if (S.page==="chat") m.innerHTML = chatPage();
   else if (S.page==="case") { m.innerHTML = `<p class="mute">Loading case…</p>`; m.innerHTML = await caseView(); }
 }
 
 function runTable(rows){
   if (!rows.length) return `<p class="mute">Nothing here yet. Use <b>Start a run</b>.</p>`;
   return `<table><tr><th>Case</th><th>Use case</th><th>Amount</th><th>Status</th><th>Reason / waiting on</th><th>Updated</th></tr>${rows.slice().reverse().map(r=>`<tr class="click" data-case="${esc(r.correlation_id)}"><td><b>${esc(r.case_key)}</b><div class="mono mute">${esc(r.correlation_id)}</div></td><td>${esc(r.use_case)}</td><td>${money(r.currency,r.amount)}</td><td>${pill(r.status)}</td><td class="small">${esc(r.reason_code||"")}${r.status==="REVIEW_REQUIRED"?`<div class="mute">gate: ${esc(r.current_node)}</div>`:""}</td><td class="small mute">${dt(r.updated_at)}</td></tr>`).join("")}</table>`;
+}
+function batchCard(){
+  const b=S.lastBatch;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Batch reconciliation · CSV / Excel feed</h3>
+  <div class="row"><select id="b-uc"><option value="uc_recon_basic">UC-RECON batch</option><option value="closed_loan_payment">Closed-loan batch</option></select><button class="btn p" data-act="batch">Run batch</button></div></div>
+  <p class="small mute" style="margin:6px 0 0">Starts the intake phase for every transaction in the payment feed, then runs the reconciliation agents.</p>
+  ${b?`<div class="row" style="margin-top:12px;gap:10px"><span class="pill RECEIVED">${esc(b.batch_id)}</span><b>${b.total} transactions</b><span class="small">new ${b.new_runs} · already processed ${b.duplicates} · handed off ${b.handoffs}</span>${Object.entries(b.by_status||{}).map(([k,v])=>`<span class="pill ${esc(k)}">${esc(LABEL[k]||k)} · ${v}</span>`).join("")}</div>
+  <table style="margin-top:10px"><tr><th>Case</th><th>Status</th><th>Reason</th><th>Handed to</th></tr>${(b.results||[]).map(r=>`<tr class="click" data-case="${esc(r.correlation_id||"")}"><td><b>${esc(r.case_key||(r.input&&r.input.txn_id)||"")}</b>${r.duplicate?' <span class="small mute">(already processed)</span>':""}</td><td>${pill(r.status)}</td><td class="small">${esc(r.reason_code||r.error||"")}</td><td class="small">${esc((r.handed_to||[]).join(", "))}</td></tr>`).join("")}</table>`:""}</div>`;
 }
 function dashboard(){
   const c = f => S.runs.filter(f).length;
@@ -146,6 +140,7 @@ function dashboard(){
    <div class="kpi"><b style="color:var(--blue)">${c(r=>r.status.startsWith("WAITING"))}</b><span>Paused for settlement or a document</span></div>
    <div class="kpi" data-go="exceptions" style="cursor:pointer"><b style="color:var(--red)">${S.exc.filter(e=>e.exception_state==="OPEN").length}</b><span>Open exception cases · ${c(r=>r.status==="TECHNICAL_ERROR")} technical errors</span></div>
    <div class="kpi"><b style="color:var(--green)">${c(r=>r.status==="COMPLETED")}</b><span>Completed</span></div></div>
+   ${batchCard()}
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">All runs</h3>
   <div class="row"><button class="btn sm" data-act="tick">Run scheduler (poll provider)</button><button class="btn sm p" data-go="new">Start a run</button></div></div>${runTable(S.runs)}</div>`;
 }
@@ -156,26 +151,31 @@ function exceptionsPage(){
   return `<h2>Cases &amp; exceptions</h2><p class="lead">Every run the agents classified as an exception case, by exception type. OPEN needs someone to act; HANDED_OFF was passed to the specialised workflow (follow the link); CLOSED is resolved.</p>
   <div class="row" style="margin-bottom:12px">${Object.entries(types).map(([t,n])=>`<span class="pill REVIEW_REQUIRED">${esc(t)} · ${n} open</span>`).join("") || '<span class="mute small">No open exceptions.</span>'}</div>
   <div class="card"><label class="ck" style="margin:0 0 10px"><input type="checkbox" id="openOnly" ${S.openOnly?"checked":""}> <b>Show open exceptions only</b></label>
-  ${rows.length?`<table><tr><th>Case</th><th>Exception type</th><th>State</th><th>Amount</th><th>Run status / reason</th><th>Next action · owner</th><th>Linked</th></tr>${rows.slice().reverse().map(e=>`<tr class="click" data-case="${esc(e.correlation_id)}"><td><b>${esc(e.case_key)}</b><div class="small mute">${esc(e.use_case)}</div></td><td><b>${esc(e.exception_type)}</b></td><td><span class="pill ${EXST[e.exception_state]}">${esc(e.exception_state.replace("_"," "))}</span></td><td>${money(e.currency,e.amount)}</td><td>${pill(e.status)}<div class="small">${esc(e.reason_code||"")}</div></td><td class="small">${e.next_action?`${esc(e.next_action.type)}<br><span class="mute">${esc(e.next_action.owner)}</span>`:"-"}</td><td class="small" style="white-space:nowrap">${(e.links||[]).map(l=>`<a href="#" data-case="${esc(l.correlation_id)}">${esc(l.relation==="handoff"?"→ ":"← ")}${esc(l.case_key)}</a>`).join("<br>")}</td></tr>`).join("")}</table>`:`<p class="mute">Nothing to show. Start TX-9001 in either use case to create a PAYMENT_AFTER_LOAN_CLOSURE case.</p>`}</div>`;
+  ${rows.length?`<table><tr><th>Case</th><th>Exception type</th><th>State</th><th>Amount</th><th>Run status / reason</th><th>Next action · owner</th><th>Linked</th></tr>${rows.slice().reverse().map(e=>`<tr class="click" data-case="${esc(e.correlation_id)}"><td><b>${esc(e.case_key)}</b><div class="small mute">${esc(e.use_case)}</div></td><td><b>${esc(e.exception_type)}</b></td><td><span class="pill ${EXST[e.exception_state]}">${esc(e.exception_state.replace("_"," "))}</span></td><td>${money(e.currency,e.amount)}</td><td>${pill(e.status)}<div class="small">${esc(e.reason_code||"")}</div></td><td class="small">${e.next_action?`${esc(e.next_action.type)}<br><span class="mute">${esc(e.next_action.owner)}</span>`:"-"}</td><td class="small" style="white-space:nowrap">${(e.links||[]).map(l=>`<a href="#" data-case="${esc(l.correlation_id)}">${esc(l.relation==="handoff"?"→ ":"← ")}${esc(l.case_key)}</a>`).join("<br>")}</td></tr>`).join("")}</table>`:`<p class="mute">No exception cases are available. Run the batch or start a scenario.</p>`}</div>`;
 }
 function listPage(t, lead, rows){ return `<h2>${t}</h2><p class="lead">${lead}</p><div class="card">${runTable(rows)}</div>`; }
 function newRun(){
   return `<h2>Start a run</h2><p class="lead">Each button triggers the same workflow a scheduler or manual form would. The agents run immediately; the run stops wherever a human, a document or the provider is needed.</p>
-  <div class="g3">${SCEN.map(([uc,tx,t,d,tag])=>`<div class="scn"><span class="tag">${esc(tag)}</span><b>${esc(tx)} · ${esc(t)}</b><span class="small mute">${esc(d)}</span><div class="row" style="margin-top:auto"><button class="btn sm p" data-start="${uc}|${tx}">Start</button><span class="small mute">${uc==="uc_recon_basic"?"UC-RECON":"Closed-loan"}</span></div></div>`).join("")}</div>
+  <div class="g3">${S.scenarios.length?S.scenarios.map(s=>`<div class="scn"><span class="tag">${esc(s.tag)}</span><b>${esc(s.txn_id)} · ${esc(s.title)}</b><span class="small mute">${esc(s.description)}</span><div class="row" style="margin-top:auto"><button class="btn sm p" data-start="${esc(s.use_case)}|${esc(s.txn_id)}">Start</button><span class="small mute">${esc(s.use_case==="uc_recon_basic"?"UC-RECON":"Closed-loan")}</span></div></div>`).join(""):`<p class="mute">Loading scenarios from CSV/Excel…</p>`}</div>
   <div class="card" style="margin-top:14px"><h3>Manual form</h3><div class="row"><select id="mf-uc"><option value="closed_loan_payment">closed_loan_payment</option><option value="uc_recon_basic">uc_recon_basic</option></select>
-  <input id="mf-tx" type="text" placeholder="TX-9001" value="TX-9001"><button class="btn p" data-act="manual">Submit</button></div>
+  <input id="mf-tx" type="text" placeholder="Transaction ID" value=""><button class="btn p" data-act="manual">Submit</button></div>
   <p class="small mute">Input is validated against the use case's trigger schema (try "ABC" to see the 422).</p></div>`;
+}
+function chatPage(){
+  const messages=S.chat.length?S.chat.map(m=>`<div class="card" style="margin:8px 0;border-left:4px solid ${m.role==="user"?"var(--blue)":"var(--violet)"}"><b>${m.role==="user"?"You":"Assistant"}</b><div style="margin-top:4px">${esc(m.text)}</div></div>`).join(""):`<p class="mute">Ask for batch status, exceptions, or enter a transaction ID from the scenario or payment feed.</p>`;
+  return `<h2>Chat assistant</h2><p class="lead">Answers are generated from reconciliation runs and exceptions currently in the system.</p>
+  <div class="card" style="max-height:420px;overflow:auto">${messages}</div>
+  <div class="card"><div class="row"><input id="chat-input" type="text" placeholder="Ask about a transaction or the reconciliation batch" style="flex:1;min-width:260px"><button class="btn p" data-act="chat">Send</button></div></div>`;
 }
 function help(){
   return `<h2>Demo guide</h2><div class="card"><ol style="margin:0;padding-left:20px;line-height:1.9">
-  <li><b>Start a run → TX-9001.</b> Show Agent findings (10 SOP rules), field comparisons, evidence and the explanation (it never decides).</li>
+  <li><b>Start a scenario from the Start a run page.</b> Values and descriptions come from the Excel scenario catalog.</li>
   <li>As <b>ops.reviewer</b>, tick the checklist and <b>Recommend refund</b>.</li>
   <li>In Finance approval, try approving as <b>ops.reviewer</b> → blocked (wrong role / segregation of duties). Then approve as <b>fin.approver</b>.</li>
   <li>Click <b>Run scheduler</b> twice: provider settles, LMS reversal posts, verification V1-V6 passes → COMPLETED.</li>
   <li>Open the <b>Audit trail</b> tab: every agent, human and system action, hash-chained.</li>
-  <li>Exceptions: TX-9004 (recommend is blocked), TX-9007 (L3 only), TX-9008 (outage → restore → retry), TX-9009 (document → resume).</li>
-  <li>New use case: start UC-RECON TX-9011 to show onboarding with YAML only.</li>
-  <li><b>Cases &amp; exceptions:</b> start UC-RECON TX-9001. Reconciliation raises PAYMENT_AFTER_LOAN_CLOSURE and hands it to the closed-loan workflow; tick <b>Show open exceptions only</b>.</li></ol>
+  <li><b>Run batch</b> starts intake and reconciliation for transactions in the CSV/Excel feed.</li>
+  <li><b>Cases &amp; exceptions</b> shows open, closed and handed-off cases from live runs.</li></ol>
   <p class="small mute" style="margin-bottom:0">Restarting the server resets all synthetic data. Swagger is at <a href="/docs" target="_blank">/docs</a>.</p></div>`;
 }
 
@@ -240,9 +240,10 @@ function actionPanel(r){
       return `<button class="btn ${pos?"g":neg?"r":""}" data-decide="${esc(g.gate)}|${esc(d)}">${esc(d.replace(/_/g," ").toLowerCase().replace(/^./,x=>x.toUpperCase()))}</button>`; };
     return `<div class="card task"><h3>${g.gate==="finance_approval"?"Finance approval":"Human review"}: ${esc(g.description||g.gate)}</h3>
      <div class="row small" style="margin-bottom:8px"><span>Role <b>${esc(g.role)}</b></span>${g.required_level?`<span>· required authority <b>${esc(g.required_level)}</b></span>`:""}${g.segregation_from.length?`<span>· must differ from <b>${esc(g.segregation_from.join(", "))}</b> decider</span>`:""}</div>
+     ${g.refund_amount!=null?`<div class="row small" style="margin-bottom:8px"><b>Refund amount:</b> ${money(g.currency,g.refund_amount)}</div>`:""}
      ${g.checklist.map((t,i)=>`<label class="ck"><input type="checkbox" class="ckb" data-k="${i}"> ${esc(t)}</label>`).join("")}
      <div class="row" style="margin-top:8px"><span class="small mute">Acting as</span><select id="actor">${allActors}</select></div>
-     <textarea id="comment" placeholder="Comment (required for hold / reject)"></textarea>
+     <textarea id="comment" placeholder="Comment (required for hold, reject, or request recheck)"></textarea>
      <div class="row">${Object.keys(g.decisions).map(btn).join("")}</div>${err}</div>`;
   }
   if (r.status==="WAITING_FOR_EVENT") return `<div class="card task"><h3>Refund submitted · waiting for provider settlement</h3>
@@ -262,6 +263,7 @@ async function caseView(){
   try { r = await api("GET", `/runs/${S.cid}`); } catch(e) { return `<div class="err">${esc(e.detail)}</div>`; }
   const title = r.use_case==="closed_loan_payment" ? "Payment After Loan Closure" : "Payment Reconciliation (UC-RECON)";
   let tab = "";
+  const handoffLink = r.links.find(l => l.relation==="handoff");
   if (S.tab==="rules") tab = r.rule_trace.length?`<table><tr><th>Rule</th><th>SOP</th><th>Check</th><th>Outcome</th><th>Detail</th></tr>${r.rule_trace.map(t=>`<tr><td><b>${esc(t.rule_id)}</b></td><td class="small">${esc(t.sop_ref)}</td><td>${esc(t.description)}</td><td class="o-${t.outcome}">${t.outcome}</td><td class="small">${esc(t.detail)}</td></tr>`).join("")}</table><p class="small mute">Rule version ${esc(r.rule_version)}</p>`:`<p class="mute">No rules evaluated.</p>`;
   else if (S.tab==="cmp") tab = r.field_comparisons.length?`<table><tr><th>Comparison</th><th>Left</th><th>Right</th><th>Op</th><th>Result</th></tr>${r.field_comparisons.map(c=>`<tr><td>${esc(c.description||c.id)}</td><td class="mono">${esc(c.left)}</td><td class="mono">${esc(c.right)}</td><td class="small">${esc(c.op)}${c.op==="abs_tol"?` ±${esc(c.tolerance)}`:""}</td><td class="o-${c.result}">${c.result}</td></tr>`).join("")}</table>`:`<p class="mute">No comparisons yet.</p>`;
   else if (S.tab==="ev") tab = `<table><tr><th>Source</th><th>Locator</th><th>Version</th><th>Content hash</th><th>Fetched</th></tr>${r.evidence_refs.map(e=>`<tr><td><b>${esc(e.source)}</b></td><td class="mono">${esc(e.locator)}</td><td class="mono">${esc(e.version||"")}</td><td class="mono">${esc(e.content_hash)}</td><td class="small">${dt(e.fetched_at)}</td></tr>`).join("")}</table>`;
@@ -275,10 +277,13 @@ async function caseView(){
   else if (S.tab==="hist") tab = `<table><tr><th>When</th><th>Status</th><th>Node</th><th>By</th></tr>${r.execution_history.map(h=>`<tr><td class="small">${dt(h.at)}</td><td>${pill(h.status)}</td><td>${esc(h.node||"")}</td><td class="small">${esc(h.by)}</td></tr>`).join("")}</table>`;
   else tab = `<pre>${esc(JSON.stringify(r,null,2))}</pre>`;
   const tabs = [["rules","Rule trace"],["cmp","Field comparisons"],["ev",`Evidence (${r.evidence_refs.length})`],["appr",`Human decisions (${r.approvals.length})`],["hist","Execution history"],["audit","Audit trail"],["raw","DecisionResult JSON"]];
+  const handoffPanel = handoffLink
+    ? `<div class="card task"><h3>Closed-loan review case</h3><p class="small" style="margin:0 0 8px">This exception is handed to Operations and Finance for refund review.</p><button class="btn p" data-case="${esc(handoffLink.correlation_id)}">Open Operations / Finance review</button></div>`
+    : "";
   return `<a href="#" data-go="dashboard" class="small">← Dashboard</a>
   <h2 style="margin-top:6px">${title}</h2><p class="lead" style="font-size:16px">${esc(r.case_key)} &nbsp;|&nbsp; <span class="mono">${esc(r.correlation_id)}</span> &nbsp;|&nbsp; v${esc(r.use_case_version)}</p>
   ${r.exception||r.links.length?`<div class="row" style="margin:-6px 0 12px">${r.exception?`<span class="pill ${EXST[r.exception.state]}" style="font-size:13px">⚑ ${esc(r.exception.type)} · ${esc(r.exception.state.replace("_"," "))}</span>`:""}${r.links.map(l=>`<a href="#" class="small" data-case="${esc(l.correlation_id)}">${l.relation==="handoff"?"Handed off to":"Raised by"} ${esc(l.use_case)} · ${esc(l.case_key)}</a>`).join("")}</div>`:""}
-  ${banner(r)}${actionPanel(r)}${factCards(r)}
+  ${banner(r)}${handoffPanel}${actionPanel(r)}${factCards(r)}
   <div class="card"><h3>${r.rule_trace.length && r.rule_trace[0].rule_id.startsWith("V") ? "Verification findings <span class=\"small mute\">(Evidence + Policy agents after refund · SOP-02 §8)</span>" : "Agent findings <span class=\"small mute\">(Classifier agent · deterministic SOP rules)</span>"}</h3>${findings(r)}<div style="margin-top:18px">${stepper(r)}</div></div>
   ${r.explanation?`<div class="card expl"><h3>Explanation agent <span class="small mute">(${esc(r.explanation.model)} · explains, never decides)</span></h3><p style="margin:0">${esc(r.explanation.text)}</p></div>`:""}
   <div class="card"><div class="tabs">${tabs.map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-tab="${k}">${l}</button>`).join("")}</div>${tab}</div>`;
@@ -311,6 +316,19 @@ document.addEventListener("click", ev => {
   else if (t.dataset.act){
     const [a, arg] = t.dataset.act.split("|");
     if (a==="tick") act(()=>api("POST","/scheduler/tick"), o=>o.events_fired?`Provider responded: ${o.events_fired} run(s) resumed`:"Polled provider: refund still PENDING");
+    if (a==="batch") {
+      const uc=$("#b-uc").value;
+      t.innerHTML=`<span class="spin"></span> Running batch…`;
+      act(async()=>{ const b=await api("POST",`/usecases/${uc}/batch`,{trigger:"console"}); S.lastBatch=b; S.page="dashboard"; return b; },
+          b=>`Batch ${b.batch_id}: ${b.total} transactions, intake and reconciliation agents completed`);
+    }
+    if (a==="chat") {
+      const input=$("#chat-input");
+      const text=input.value.trim();
+      if(!text) return;
+      S.chat.push({role:"user",text});
+      act(async()=>{ const r=await api("POST","/chat",{message:text}); S.chat.push({role:"assistant",text:r.answer}); return r; }, r=>r.answer);
+    }
     if (a==="retry") act(()=>api("POST",`/runs/${S.cid}/retry`), r=>`Retried → ${r.status}`);
     if (a==="restore") act(()=>api("POST",`/demo/restore-provider/${arg}`), "Provider API restored (demo control)");
     if (a==="file") act(()=>api("POST",`/demo/file-closure-statement/${arg}`), "Closure statement filed (demo control)");
@@ -321,7 +339,7 @@ document.addEventListener("click", ev => {
   }
 });
 
-(async()=>{ try { S.actors = await api("GET","/demo/actors"); } catch {} render();
+(async()=>{ try { S.actors = await api("GET","/demo/actors"); } catch {} try { S.scenarios = await api("GET","/demo/scenarios"); } catch {} render();
   setInterval(()=>{ if (S.page==="dashboard" && !S.busy) render(); }, 5000); })();
 }
 </script>

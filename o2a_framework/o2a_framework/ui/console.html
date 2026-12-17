@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O2A Operations Console</title>
+<style>
+:root{--navy:#0f2240;--navy2:#1b3561;--bg:#f3f5f9;--card:#fff;--line:#e1e6ee;--ink:#14213d;--mute:#5b6b82;
+--green:#1f7a52;--greenbg:#e4f4eb;--amber:#a8650c;--amberbg:#fdf2d9;--red:#b42318;--redbg:#fde7e5;--blue:#2457c5;--bluebg:#e7eefc;--violet:#6b3fb8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:14px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:12px 22px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:19px}header .sub{opacity:.75;font-size:12px}header .sp{flex:1}
+header .pill{background:rgba(255,255,255,.12);border-radius:20px;padding:4px 12px;font-size:12px}
+.wrap{display:flex;min-height:calc(100vh - 50px)}
+nav{width:210px;background:#fff;border-right:1px solid var(--line);padding:10px 0;flex-shrink:0}
+nav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:11px 20px;font:inherit;color:var(--ink);cursor:pointer;text-align:left;border-left:3px solid transparent}
+nav button:hover{background:#f6f8fb}nav button.on{background:var(--bluebg);color:var(--blue);font-weight:600;border-left-color:var(--blue)}
+nav .b{margin-left:auto;background:var(--amberbg);color:var(--amber);border-radius:10px;padding:0 8px;font-size:11px;font-weight:700}
+main{flex:1;padding:22px 28px 60px;max-width:1240px}
+h2{margin:0 0 2px;font-size:24px}.lead{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}.kpi b{font-size:28px;display:block;line-height:1.1}.kpi span{color:var(--mute);font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600}tr.click{cursor:pointer}tr.click:hover{background:#f7f9fc}
+.pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap}
+.COMPLETED{background:var(--greenbg);color:var(--green)}.REVIEW_REQUIRED,.WAITING_FOR_DOCUMENT{background:var(--amberbg);color:var(--amber)}
+.WAITING_FOR_EVENT,.RESUMING,.FETCHING,.EVALUATING,.NORMALIZING,.EXECUTING,.VERIFYING,.RECEIVED{background:var(--bluebg);color:var(--blue)}
+.EXCEPTION,.TECHNICAL_ERROR{background:var(--redbg);color:var(--red)}
+.banner{display:flex;align-items:center;gap:14px;border-radius:10px;padding:14px 18px;margin-bottom:14px;border:1px solid}
+.banner .t{font-weight:800;font-size:18px;letter-spacing:.3px}.banner .na{font-size:13px;margin-top:2px}
+.b-amber{background:var(--amberbg);border-color:#efcf8a;color:#7a4508}.b-green{background:var(--greenbg);border-color:#a8dbbf;color:var(--green)}
+.b-red{background:var(--redbg);border-color:#f2b3ac;color:var(--red)}.b-blue{background:var(--bluebg);border-color:#b8cbf3;color:var(--blue)}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);row-gap:7px}.kv>div:nth-child(odd){color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;background:#fbfcfe}
+.dot{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;flex-shrink:0}
+.PASS{background:var(--green)}.FAIL{background:var(--red)}.UNKNOWN{background:#e08a14}
+.stepper{display:flex;margin:4px 0 2px}.st{flex:1;text-align:center;font-size:12px;color:var(--mute);position:relative}
+.st .c{width:28px;height:28px;border-radius:50%;margin:0 auto 6px;border:2px solid #c3ccd8;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;position:relative;z-index:1}
+.st:not(:last-child)::after{content:"";position:absolute;top:14px;left:50%;width:100%;border-top:2px dashed #c3ccd8}
+.st.done .c{background:var(--green);border-color:var(--green);color:#fff}.st.done:not(:last-child)::after{border-top:2px solid var(--green)}
+.st.cur .c{border-color:#e08a14;background:var(--amberbg);color:#e08a14}.st.bad .c{background:var(--red);border-color:var(--red);color:#fff}
+.st.skip .c{background:#eef1f5;color:#9aa6b6;border-style:dashed}.st.done,.st.cur,.st.bad{color:var(--ink);font-weight:600}
+.btn{border:1.5px solid var(--navy2);background:#fff;color:var(--navy2);border-radius:8px;padding:9px 15px;font:inherit;font-weight:600;cursor:pointer;min-height:40px}
+.btn:hover{filter:brightness(.96)}.btn.p{background:var(--navy2);color:#fff}.btn.g{background:var(--green);border-color:var(--green);color:#fff}
+.btn.r{border-color:var(--red);color:var(--red)}.btn.sm{padding:5px 11px;min-height:32px;font-size:12.5px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #8fb0f0;outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.task{border:2px solid #e9c46a;background:#fffbf1}.task h3{color:#7a4508}
+label.ck{display:flex;gap:9px;align-items:flex-start;margin:5px 0;font-size:13.5px}label.ck input{margin-top:3px;width:16px;height:16px}
+select,input[type=text],textarea{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+textarea{width:100%;min-height:58px;margin:8px 0}
+.err{background:var(--redbg);color:var(--red);border:1px solid #f2b3ac;border-radius:8px;padding:9px 12px;margin-top:10px;font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:9px 14px;font:inherit;cursor:pointer;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--blue)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}.mute{color:var(--mute)}.small{font-size:12px}
+.o-PASS,.o-MATCH{color:var(--green);font-weight:700}.o-FAIL,.o-MISMATCH{color:var(--red);font-weight:700}.o-UNKNOWN{color:var(--amber);font-weight:700}
+.at-AGENT{color:var(--blue)}.at-HUMAN,.at-HUMANsimulated{color:var(--violet)}.at-SYSTEM{color:var(--mute)}
+.scn{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.scn b{font-size:15px}.scn .tag{align-self:flex-start;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:#eef1f5;color:#44546a}
+.toast{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:20}
+.toast div{background:var(--navy);color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:420px;font-size:13px}
+.toast div.e{background:var(--red)}
+.expl{border-left:4px solid var(--violet);background:#f7f3fd}
+pre{background:#0f1a2e;color:#d7e1f5;padding:12px;border-radius:8px;overflow:auto;max-height:420px;font-size:11.5px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:900px){nav{display:none}.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}main{padding:14px}.kv{grid-template-columns:120px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>O2A Operations</h1><span class="sub">Agentic reconciliation · synthetic data · Google ADK runtime</span><span class="sp"></span><span class="pill" id="hdr">connecting…</span></header>
+<div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const LABEL = {COMPLETED:"COMPLETED",REVIEW_REQUIRED:"REVIEW REQUIRED",WAITING_FOR_DOCUMENT:"WAITING FOR DOCUMENT",WAITING_FOR_EVENT:"WAITING FOR UPDATE",EXCEPTION:"EXCEPTION",TECHNICAL_ERROR:"TECHNICAL ERROR"};
+const S = {page:"dashboard", cid:null, tab:"rules", runs:[], exc:[], openOnly:true, lastBatch:null, actors:{}, scenarios:[], scenarioError:null, chat:[], err:null, busy:false, audit:null};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = (c,a) => a==null ? "-" : `${esc(c||"")} ${Number(a).toLocaleString("en-US",{minimumFractionDigits:2})}`;
+const pill = s => `<span class="pill ${esc(s)}">${esc(LABEL[s]||s)}</span>`;
+const dt = v => v ? esc(String(v).replace("T"," ").slice(0,16)) : "-";
+
+async function api(method, path, body){
+  const r = await fetch(path, {method, headers:{"Content-Type":"application/json"}, body: body?JSON.stringify(body):undefined});
+  const txt = await r.text(); let data; try { data = JSON.parse(txt); } catch { data = txt; }
+  if (!r.ok) throw {status:r.status, detail:(data && data.detail) ? data.detail : txt};
+  return data;
+}
+function toast(msg, isErr){ const d=document.createElement("div"); if(isErr)d.className="e"; d.textContent=msg; $("#toast").appendChild(d); while ($("#toast").children.length > 3) $("#toast").firstChild.remove(); setTimeout(()=>d.remove(), 3500); }
+async function refreshRuns(){ S.runs = await api("GET","/runs"); S.exc = await api("GET","/exceptions"); }
+
+function nav(){
+  const rv = S.runs.filter(r=>r.status==="REVIEW_REQUIRED");
+  const fin = rv.filter(r=>r.current_node==="finance_approval").length;
+  const openExc = S.exc.filter(e=>e.exception_state==="OPEN").length;
+  const items=[["dashboard","⌂","Dashboard"],["results","▤","Results",S.lastBatch?.total],["new","＋","Start a run"],["exceptions","⚑","Exceptions",openExc],["queue","▲","Manual review",rv.length-fin],["approvals","☑","Finance approvals",fin],["chat","◉","Chat assistant"],["help","?","Demo guide"]];
+  $("#nav").innerHTML = items.map(([k,i,l,b])=>`<button class="${S.page===k?'on':''}" data-go="${k}"><span>${i}</span>${l}${b?`<span class="b">${b}</span>`:""}</button>`).join("");
+  $("#hdr").textContent = `${S.runs.length} runs · ${rv.length} waiting on a human`;
+}
+function go(p, cid){ S.page=p; if(cid){S.cid=cid; S.tab="rules"; S.err=null; S.audit=null;} render(); window.scrollTo(0,0); }
+
+async function render(){
+  try { await refreshRuns(); } catch(e) { $("#main").innerHTML = `<div class="err">Cannot reach the API. Start it with: uvicorn scripts.serve:app</div>`; return; }
+  nav();
+  const m = $("#main");
+  if (S.page==="dashboard") m.innerHTML = dashboard();
+  else if (S.page==="results") m.innerHTML = resultsPage();
+  else if (S.page==="new") m.innerHTML = newRun();
+  else if (S.page==="queue") m.innerHTML = listPage("Manual review","Cases paused for a human decision or source follow-up", S.runs.filter(r=>r.status==="REVIEW_REQUIRED" && r.current_node!=="finance_approval"));
+  else if (S.page==="approvals") m.innerHTML = listPage("Finance approvals","Refund proposals waiting for a Finance Approver within authority", S.runs.filter(r=>r.current_node==="finance_approval" && r.status==="REVIEW_REQUIRED"));
+  else if (S.page==="help") m.innerHTML = help();
+  else if (S.page==="exceptions") m.innerHTML = exceptionsPage();
+  else if (S.page==="chat") m.innerHTML = chatPage();
+  else if (S.page==="case") { m.innerHTML = `<p class="mute">Loading case…</p>`; m.innerHTML = await caseView(); }
+}
+
+function runTable(rows){
+  if (!rows.length) return `<p class="mute">Nothing here yet. Use <b>Start a run</b>.</p>`;
+  const recordCell=(amount,currency,status)=>`<b>${money(currency,amount)}</b><div class="small mute">Status: ${esc(status||"not available")}</div>`;
+  return `<table><tr><th>Case</th><th>Use case</th><th>External payment</th><th>LMS posting</th><th>Status</th><th>Reason / review action</th><th>Updated</th></tr>${rows.slice().reverse().map(r=>{
+    const amount=r.field_comparisons?.find(c=>c.id==="amount");
+    const currency=r.field_comparisons?.find(c=>c.id==="currency");
+    const status=r.field_comparisons?.find(c=>c.id==="payment_lms_status");
+    return `<tr class="click" data-case="${esc(r.correlation_id)}"><td><b>${esc(r.case_key)}</b><div class="mono mute">${esc(r.correlation_id)}</div></td><td>${esc(r.use_case)}</td><td>${recordCell(amount?.left??r.amount,currency?.left??r.currency,status?.left)}</td><td>${recordCell(amount?.right,currency?.right,status?.right)}</td><td>${pill(r.status)}</td><td class="small">${esc(r.reason_code||"")}${r.status==="REVIEW_REQUIRED"?`<div class="mute">gate: ${esc(r.current_node)}</div>${r.next_action?`<div title="${esc(r.next_action.instructions)}">Action: ${esc(r.next_action.type.replace(/_/g," ").toLowerCase())} · ${esc(r.next_action.owner.replace(/_/g," "))}</div>`:""}`:""}</td><td class="small mute">${dt(r.updated_at)}</td></tr>`;
+  }).join("")}</table>`;
+}
+function batchCard(){
+  const b = S.lastBatch;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Batch run · whole payment feed at a time</h3>
+   <div class="row"><select id="b-uc"><option value="uc_recon_basic">uc_recon_basic (reconcile all payments)</option><option value="closed_loan_payment">closed_loan_payment</option></select>
+   <button class="btn p" data-act="batch">Run batch</button></div></div>
+   <p class="small mute" style="margin:6px 0 0">Processes each transaction in app/data/excel/External_Payments_latest.csv and sends it through the selected agents. Rows already processed are not run again.</p>
+   ${b?`<div class="row" style="margin-top:12px;gap:10px"><span class="pill RECEIVED">${esc(b.batch_id)}</span><b>${b.total} payments</b><span class="small">new ${b.new_runs} · already processed ${b.duplicates} · handed off ${b.handoffs}</span>
+   <button class="btn sm" data-go="results">View batch results</button></div>`:""}</div>`;
+}
+function dashboard(){
+  const c = f => S.runs.filter(f).length;
+  return `<h2>Dashboard</h2><p class="lead">Every row is a live run of the agent workflow. Click one to open the case.</p>
+  <div class="g4" style="margin-bottom:14px">
+   <div class="kpi"><b style="color:var(--amber)">${c(r=>r.status==="REVIEW_REQUIRED")}</b><span>Waiting on a human (Ops / Finance)</span></div>
+   <div class="kpi"><b style="color:var(--blue)">${c(r=>r.status.startsWith("WAITING"))}</b><span>Paused for provider, source update, or document</span></div>
+   <div class="kpi" data-go="exceptions" style="cursor:pointer"><b style="color:var(--red)">${S.exc.filter(e=>e.exception_state==="OPEN").length}</b><span>Open exception cases · ${c(r=>r.status==="TECHNICAL_ERROR")} technical errors</span></div>
+   <div class="kpi"><b style="color:var(--green)">${c(r=>r.status==="COMPLETED")}</b><span>Completed</span></div></div>
+  ${batchCard()}
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">All runs</h3>
+  <div class="row"><button class="btn sm" data-act="tick">Run scheduler (poll provider)</button><button class="btn sm p" data-go="new">Start a run</button></div></div>${runTable(S.runs)}</div>`;
+}
+function resultsPage(){
+  const b=S.lastBatch;
+  const batchResults=b?`<div class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Batch ${esc(b.batch_id)}</h3><span class="small mute">${esc(b.source)} · ${b.total} payments · ${b.new_runs} new · ${b.duplicates} already processed · ${b.handoffs} handed off</span></div></div>
+  <div class="row" style="margin:12px 0">${Object.entries(b.by_status||{}).map(([k,v])=>`<span class="pill ${esc(k)}">${esc(LABEL[k]||k)} · ${v}</span>`).join("")}</div>
+  ${b.results.length?`<table><tr><th>Transaction / case</th><th>Status</th><th>Reason</th><th>Handed to</th></tr>${b.results.map(r=>`<tr ${r.correlation_id?`class="click" data-case="${esc(r.correlation_id)}"`:""}><td><b>${esc(r.case_key||(r.input&&r.input.txn_id)||"Unknown")}</b>${r.duplicate?' <span class="small mute">(already processed)</span>':""}</td><td>${pill(r.status)}</td><td class="small">${esc(r.reason_code||r.error||"")}</td><td class="small">${esc((r.handed_to||[]).join(", "))}</td></tr>`).join("")}</table>`:`<p class="mute">This batch did not contain any transactions.</p>`}</div>`:"";
+  return `<h2>Results</h2><p class="lead">Batch outcomes and the runs produced by the reconciliation agents.</p>
+  ${b?batchResults:`<div class="card"><p class="mute">No batch has been run in this console session. Existing reconciliation runs are shown below.</p></div>`}
+  <div class="card"><h3>${b?"All current runs":"Current reconciliation runs"}</h3>${runTable(S.runs)}</div>`;
+}
+const EXST = {OPEN:"REVIEW_REQUIRED", CLOSED:"COMPLETED", HANDED_OFF:"WAITING_FOR_EVENT"};
+function exceptionsPage(){
+  const rows = S.exc.filter(e => !S.openOnly || e.exception_state==="OPEN");
+  const types = {}; S.exc.forEach(e => { if (e.exception_state==="OPEN") types[e.exception_type] = (types[e.exception_type]||0)+1; });
+  return `<h2>Exceptions</h2><p class="lead">Raised data or policy exceptions are listed here. OPEN needs follow-up; HANDED_OFF was passed to the specialised workflow; CLOSED is resolved. Manual-review cases appear in the separate Manual review section.</p>
+  <div class="row" style="margin-bottom:12px">${Object.entries(types).map(([t,n])=>`<span class="pill REVIEW_REQUIRED">${esc(t)} · ${n} open</span>`).join("") || '<span class="mute small">No open exceptions.</span>'}</div>
+  <div class="card"><label class="ck" style="margin:0 0 10px"><input type="checkbox" id="openOnly" ${S.openOnly?"checked":""}> <b>Show open exceptions only</b></label>
+  ${rows.length?`<table><tr><th>Case</th><th>Exception type</th><th>State</th><th>Amount</th><th>Run status / reason</th><th>Next action · owner</th><th>Linked</th></tr>${rows.slice().reverse().map(e=>`<tr class="click" data-case="${esc(e.correlation_id)}"><td><b>${esc(e.case_key)}</b><div class="small mute">${esc(e.use_case)}</div></td><td><b>${esc(e.exception_type)}</b></td><td><span class="pill ${EXST[e.exception_state]}">${esc(e.exception_state.replace("_"," "))}</span></td><td>${money(e.currency,e.amount)}</td><td>${pill(e.status)}<div class="small">${esc(e.reason_code||"")}</div></td><td class="small">${e.next_action?`${esc(e.next_action.type)}<br><span class="mute">${esc(e.next_action.owner)}</span>`:"-"}</td><td class="small" style="white-space:nowrap">${(e.links||[]).map(l=>`<a href="#" data-case="${esc(l.correlation_id)}">${esc(l.relation==="handoff"?"→ ":"← ")}${esc(l.case_key)}</a>`).join("<br>")}</td></tr>`).join("")}</table>`:`<p class="mute">Nothing to show. Start TX-9001 in either use case to create a PAYMENT_AFTER_LOAN_CLOSURE case.</p>`}</div>`;
+}
+function listPage(t, lead, rows){ return `<h2>${t}</h2><p class="lead">${lead}</p><div class="card">${runTable(rows)}</div>`; }
+function chatPage(){
+  const messages=S.chat.length?S.chat.map(m=>`<div class="card" style="margin:8px 0;border-left:4px solid ${m.role==="user"?"var(--blue)":"var(--violet)"}"><b>${m.role==="user"?"You":"Reconciliation assistant"}</b><div style="margin-top:4px;white-space:pre-wrap">${esc(m.text)}</div></div>`).join(""):`<p class="mute">Ask about a transaction, batch results, exception cases, agents, or how reconciliation works.</p>`;
+  return `<h2>Chat assistant</h2><p class="lead">Answers are based on reconciliation runs, batch results, and exceptions currently in the system.</p>
+  <div class="card" style="max-height:520px;overflow:auto">${messages}</div>
+  <div class="card"><div class="row"><input id="chat-input" type="text" placeholder="Ask about a transaction, exception, batch, or workflow" aria-label="Ask the reconciliation assistant" style="flex:1;min-width:260px"><button class="btn p" data-act="chat">Send</button></div><p class="small mute">Examples: “Why did TXN1005 fail?”, “Summarize the last batch”, “Which exceptions are open?”, “How does UC-RECON work?”</p></div>`;
+}
+function newRun(){
+  return `<h2>Start a run</h2><p class="lead">Each button triggers the same workflow a scheduler or manual form would. The agents run immediately; the run stops wherever a human, a document or the provider is needed.</p>
+  <div class="g3">${S.scenarioError?`<div class="err">${esc(S.scenarioError)}</div>`:S.scenarios.length?S.scenarios.map(s=>`<div class="scn"><span class="tag">${esc(s.tag)}</span><b>${esc(s.txn_id)} · ${esc(s.title)}</b><span class="small mute">${esc(s.description)}</span><div class="row" style="margin-top:auto"><button class="btn sm p" data-start="${esc(s.use_case)}|${esc(s.txn_id)}">Start</button><span class="small mute">${s.use_case==="uc_recon_basic"?"UC-RECON":"Closed-loan"}</span></div></div>`).join(""):`<p class="mute">No scenarios found in the Excel scenario catalog.</p>`}</div>
+  <div class="card" style="margin-top:14px"><h3>Manual form</h3><div class="row"><select id="mf-uc"><option value="closed_loan_payment">closed_loan_payment</option><option value="uc_recon_basic">uc_recon_basic</option></select>
+  <input id="mf-tx" type="text" placeholder="TX-9001" value="TX-9001"><button class="btn p" data-act="manual">Submit</button></div>
+  <p class="small mute">Input is validated against the use case's trigger schema (try "ABC" to see the 422).</p></div>`;
+}
+function help(){
+  return `<h2>Demo guide</h2><div class="card"><ol style="margin:0;padding-left:20px;line-height:1.9">
+  <li><b>Batch:</b> on the Dashboard, <b>Run batch</b> with uc_recon_basic processes the whole payment feed at once; closed-loan payments are handed to the closed-loan workflow.</li>
+  <li><b>Results:</b> after a batch, the Results page shows each transaction’s status, reason and handoff, alongside the current runs.</li>
+  <li><b>Chat assistant:</b> ask for a transaction’s findings, batch outcomes, open exceptions, or an explanation of the workflows. Follow-up questions use recent chat context.</li>
+  <li><b>Start a run → TX-9001.</b> Show Agent findings (10 SOP rules), field comparisons, evidence and the explanation (it never decides).</li>
+  <li>As <b>ops.reviewer</b>, tick the checklist and <b>Recommend refund</b>.</li>
+  <li>In Finance approval, try approving as <b>ops.reviewer</b> → blocked (wrong role / segregation of duties). Then approve as <b>fin.approver</b>.</li>
+  <li>Click <b>Run scheduler</b> twice: provider settles, LMS reversal posts, verification V1-V6 passes → COMPLETED.</li>
+  <li>Open the <b>Audit trail</b> tab: every agent, human and system action, hash-chained.</li>
+  <li>Exception examples: TX-9004 (settlement is still pending), TX-9007 (L3 approval), TX-9009 (one document wait); UC-RECON TXN1005 has a duplicate-posting reversal action.</li>
+  <li>New use case: start UC-RECON TX-9011 to show onboarding with YAML only.</li>
+  <li><b>Exceptions:</b> start UC-RECON TX-9001. Reconciliation raises PAYMENT_AFTER_LOAN_CLOSURE and hands it to the closed-loan workflow; tick <b>Show open exceptions only</b>. Manual-review cases have their own section.</li></ol>
+  <p class="small mute" style="margin-bottom:0">Restarting the server resets all synthetic data. Swagger is at <a href="/docs" target="_blank">/docs</a>.</p></div>`;
+}
+
+function stepper(r){
+  const hist = new Set(r.execution_history.map(h=>h.status));
+  const ok = (g, ds) => r.approvals.some(a=>a.gate===g && ds.includes(a.decision));
+  const pg = r.pending_gate && r.pending_gate.gate;
+  const clp = r.use_case==="closed_loan_payment";
+  const stages = clp ? ["Detected","Evidence","Rules","Ops review","Finance","Refund","Verified"] : ["Detected","Evidence","Rules","Review","Closed"];
+  let done = clp
+    ? [hist.has("RECEIVED"), hist.has("FETCHING"), hist.has("EVALUATING"), ok("ops_review",["RECOMMEND_REFUND"]), ok("finance_approval",["APPROVE"]),
+       hist.has("VERIFYING") && r.reason_code!=="REFUND_FAILED", r.reason_code==="REFUND_SETTLED_AND_ACCOUNTED"]
+    : [hist.has("RECEIVED"), hist.has("FETCHING"), hist.has("EVALUATING"), r.approvals.length>0, r.status==="COMPLETED"];
+  let cur=-1, bad=-1, skip=99;
+  const lastNode = (r.execution_history.filter(h=>h.node).slice(-1)[0]||{}).node;
+  if (r.status==="REVIEW_REQUIRED") cur = pg==="finance_approval"?4:3;
+  else if (r.status==="WAITING_FOR_EVENT") cur = clp?5:3;
+  else if (r.status==="WAITING_FOR_DOCUMENT") { cur = 1; done = done.map((d,i)=>i<1 && d); }
+  else if (r.status==="TECHNICAL_ERROR") { bad = {execute_refund:5, settle_and_verify:6}[lastNode] ?? 1; done = done.map((d,i)=>i<bad && d); }
+  else if (r.status==="EXCEPTION") bad = done.indexOf(false);
+  else if (r.status==="COMPLETED") skip = done.indexOf(false) < 0 ? 99 : done.indexOf(false);
+  return `<div class="stepper">${stages.map((l,i)=>{let c="",m=i+1;
+    if (i===bad){c="bad";m="!";} else if (done[i]){c="done";m="✓";} else if (i===cur){c="cur";m="…";} else if (i>=skip){c="skip";m="–";}
+    return `<div class="st ${c}"><div class="c">${m}</div>${l}</div>`}).join("")}</div>`;
+}
+function banner(r){
+  const cls = {COMPLETED:"b-green",EXCEPTION:"b-red",TECHNICAL_ERROR:"b-red",WAITING_FOR_EVENT:"b-blue"}[r.status]||"b-amber";
+  const icon = {COMPLETED:"✔",EXCEPTION:"✖",TECHNICAL_ERROR:"⚠",WAITING_FOR_EVENT:"⇄",WAITING_FOR_DOCUMENT:"▤"}[r.status]||"◷";
+  const na = r.next_action;
+  return `<div class="banner ${cls}"><span style="font-size:24px">${icon}</span><div><div class="t">${esc(LABEL[r.status]||r.status)} <span style="font-weight:600;font-size:13px;opacity:.85">· ${esc(r.business_outcome||"")} · ${esc(r.reason_code||"")}</span></div>
+  ${na?`<div class="na"><b>Next action:</b> ${esc(na.type)} · owner <b>${esc(na.owner)}</b>${na.due_within_hours?` · within ${na.due_within_hours}h`:""}<br>${esc(na.instructions)}</div>`:""}</div></div>`;
+}
+function factCards(r){
+  const c = r.canonical || {};
+  if (r.use_case==="closed_loan_payment") return `<div class="g2">
+   <div class="card"><h3>Payment <span class="small mute">(provider API)</span></h3><div class="kv">
+    <div>Amount</div><div><b>${money(c.currency,c.amount)}</b></div><div>Paid</div><div>${dt(c.paid_at)}</div>
+    <div>Settlement</div><div><b style="color:${c.settlement_status==="SETTLED"?"var(--green)":"var(--amber)"}">${esc(c.settlement_status||"-")}</b></div>
+    <div>Channel / ref</div><div>${esc(c.payment_channel||"-")} · ${esc(c.provider_ref||"-")}</div></div></div>
+   <div class="card"><h3>Loan Master + LMS <span class="small mute">(DB + closure PDF)</span></h3><div class="kv">
+    <div>Loan</div><div><b>${esc(c.loan_id||"-")}</b> · ${esc(c.loan_status||"-")}</div>
+    <div>Effective closure</div><div>${esc(c.effective_closure_date||"-")} <span class="mute">(statement: ${esc(c.doc_effective_closure_date||"not on file")})</span></div>
+    <div>Closure timestamp</div><div>${dt(c.closed_at)}</div>
+    <div>Suspense</div><div>${c.unapplied_amount!=null?money(c.currency,c.unapplied_amount)+" unapplied · "+esc(c.posting_status):"-"}${c.unapplied_after!=null?` → after refund ${money(c.currency,c.unapplied_after)}`:""}</div></div></div></div>`;
+  const keys = Object.keys(c);
+  return keys.length?`<div class="card"><h3>Canonical record</h3><div class="kv">${keys.map(k=>`<div>${esc(k)}</div><div>${esc(c[k])}</div>`).join("")}</div></div>`:"";
+}
+function findings(r){
+  if (!r.rule_trace.length) return `<p class="mute">No rule evaluation yet${r.status==="TECHNICAL_ERROR"?" - the run stopped on a technical error before rules ran.":"."}</p>`;
+  return `<div class="chips">${r.rule_trace.map(t=>`<span class="chip" title="${esc(t.sop_ref)} · ${esc(t.detail)}"><span class="dot ${t.outcome}">${t.outcome==="PASS"?"✓":t.outcome==="FAIL"?"✕":"!"}</span><b>${esc(t.rule_id)}</b> ${esc(t.description)}</span>`).join("")}</div>`;
+}
+
+function actionPanel(r){
+  const tx = (r.case_key.split(":")[1]||"");
+  const err = S.err ? `<div class="err">${esc(S.err)}</div>` : "";
+  if (r.status==="REVIEW_REQUIRED" && r.pending_gate){
+    const g = r.pending_gate;
+    const cands = Object.entries(S.actors).filter(([,a])=>a.roles.includes(g.role));
+    const def = g.gate==="finance_approval" ? (cands.find(([,a])=>a.level===g.required_level)||cands[0]) : (cands.find(([k])=>k.startsWith("ops."))||cands[0]);
+    const allActors = Object.entries(S.actors).map(([k,a])=>`<option value="${esc(k)}" ${def&&def[0]===k?"selected":""}>${esc(k)} · ${esc(a.name)}${a.level?" ("+a.level+")":""}</option>`).join("");
+    const availableDecisions=Object.entries(g.decisions).filter(([,spec])=>spec.enabled!==false);
+    const blockedRefund=g.decisions.RECOMMEND_REFUND?.enabled===false;
+    const blockedRepost=g.decisions.REQUEST_LMS_REPOST?.enabled===false&&r.reason_code==="MISSING_POSTING";
+    const blockedReason={
+      SETTLEMENT_UNCONFIRMED:"The provider has not confirmed settlement.",
+      SETTLEMENT_AMOUNT_MISMATCH:"The settled amount does not match the payment.",
+      LMS_POSTING_MISMATCH:"The LMS posting does not fully match the payment.",
+      FUNDS_NOT_IN_SUSPENSE:"The full amount is not held in suspense."
+    }[r.reason_code]||"The policy checks required for a refund have not passed.";
+    const btn = ([d]) => { const pos=/RECOMMEND|APPROVE|CONFIRM/.test(d), neg=/REJECT|HOLD|RAISE/.test(d);
+      const label={
+        RECHECK:"Reinvestigate",
+        REQUEST_LMS_REPOST:"Request LMS repost",
+        REQUEST_SOURCE_CORRECTION:"Request source correction",
+        REQUEST_DUPLICATE_REVERSAL:"Request duplicate reversal",
+        VERIFY_PAYMENT_STATUS:"Verify payment status"
+      }[d]||d.replace(/_/g," ").toLowerCase().replace(/^./,x=>x.toUpperCase());
+      return `<button class="btn ${pos?"g":neg?"r":""}" data-decide="${esc(g.gate)}|${esc(d)}">${esc(label)}</button>`; };
+    return `<div class="card task"><h3>${g.gate==="finance_approval"?"Finance approval":"Human review"}: ${esc(g.description||g.gate)}</h3>
+     <div class="row small" style="margin-bottom:8px"><span>Role <b>${esc(g.role)}</b></span>${g.required_level?`<span>· required authority <b>${esc(g.required_level)}</b></span>`:""}${g.segregation_from.length?`<span>· must differ from <b>${esc(g.segregation_from.join(", "))}</b> decider</span>`:""}</div>
+     ${g.checklist.map((t,i)=>`<label class="ck"><input type="checkbox" class="ckb" data-k="${i}"> ${esc(t)}</label>`).join("")}
+     <div class="row" style="margin-top:8px"><span class="small mute">Acting as</span><select id="actor">${allActors}</select></div>
+     <textarea id="comment" placeholder="Add a comment when requesting work or raising an exception"></textarea>
+     ${blockedRefund?`<p class="small" role="status"><b>Refund recommendation unavailable.</b> ${esc(blockedReason)} Reinvestigate after the issue is resolved.</p>`:""}
+     ${blockedRepost?`<p class="small" role="status"><b>LMS repost unavailable.</b> Payment status is ${esc(r.canonical.payment_status||"unknown")}; request a repost only after confirming the payment succeeded and no LMS posting exists.</p>`:""}
+     <div class="row">${availableDecisions.map(btn).join("")}</div>${err}</div>`;
+  }
+  if (r.status==="WAITING_FOR_EVENT"&&r.next_action?.type==="AWAIT_LMS_REPOST") return `<div class="card task"><h3>LMS repost requested · waiting for the posting</h3>
+     <p class="small" style="margin-top:0">${esc(r.next_action.instructions)} Only recheck after the posting is available in the LMS source.</p>
+     <div class="row"><button class="btn p" data-act="source-event|lms.posting_received">Recheck after LMS repost</button></div>${err}</div>`;
+  if (r.status==="WAITING_FOR_EVENT"&&r.next_action?.type==="AWAIT_SOURCE_CORRECTION") return `<div class="card task"><h3>Source correction requested · waiting for updated data</h3>
+     <p class="small" style="margin-top:0">${esc(r.next_action.instructions)}</p>
+     <div class="row"><button class="btn p" data-act="source-event|reconciliation.data_corrected">Recheck corrected data</button></div>${err}</div>`;
+  if (r.status==="WAITING_FOR_EVENT"&&r.next_action?.type==="AWAIT_DUPLICATE_REVERSAL") return `<div class="card task"><h3>Duplicate reversal requested · waiting for the LMS update</h3>
+     <p class="small" style="margin-top:0">${esc(r.next_action.instructions)}</p>
+     <div class="row"><button class="btn p" data-act="source-event|lms.duplicate_reversed">Recheck after duplicate reversal</button></div>${err}</div>`;
+  if (r.status==="WAITING_FOR_EVENT"&&r.next_action?.type==="AWAIT_PAYMENT_STATUS") return `<div class="card task"><h3>Payment status check requested · waiting for provider confirmation</h3>
+     <p class="small" style="margin-top:0">${esc(r.next_action.instructions)}</p>
+     <div class="row"><button class="btn p" data-act="source-event|payment.status_changed">Recheck payment status</button></div>${err}</div>`;
+  if (r.status==="WAITING_FOR_EVENT") return `<div class="card task"><h3>Refund submitted · waiting for provider settlement</h3>
+     <p class="small" style="margin-top:0">The scheduler polls the provider. When the refund leaves PENDING, a <span class="mono">refund.status_changed</span> event resumes the run: LMS reversal → re-fetch ledgers → verification rules.</p>
+     <div class="row"><button class="btn p" data-act="tick">Run scheduler (poll provider)</button></div>${err}</div>`;
+  if (r.status==="WAITING_FOR_DOCUMENT") return `<div class="card task"><h3>Paused: closure statement not on file</h3>
+     <p class="small" style="margin-top:0">State is checkpointed. Filing the document and sending <span class="mono">document.received</span> resumes the run from the saved stage.</p>
+     <div class="row"><button class="btn" data-act="file|${esc(r.canonical.loan_id||"")}">1 · File closure statement (demo)</button><button class="btn p" data-act="docevent">2 · Send document.received</button></div>${err}</div>`;
+  if (r.status==="TECHNICAL_ERROR") return `<div class="card task"><h3>Technical error · business state preserved</h3>
+     <p class="small" style="margin-top:0"><b>${esc(r.technical_error?.code)}</b> from <b>${esc(r.technical_error?.source)}</b> after ${esc(r.technical_error?.attempts)} attempts: ${esc(r.technical_error?.message)}</p>
+     <div class="row"><button class="btn" data-act="restore|${esc(tx)}">1 · Restore provider (demo)</button><button class="btn p" data-act="retry">2 · Retry run</button></div>${err}</div>`;
+  if (r.status==="EXCEPTION"&&r.next_action) return `<div class="card task"><h3>Recommended action: ${esc(r.next_action.type.replace(/_/g," ").toLowerCase())}</h3>
+     <p class="small" style="margin-top:0">${esc(r.next_action.instructions)}</p>
+     <p class="small mute">Owner: ${esc(r.next_action.owner.replace(/_/g," "))}${r.next_action.due_within_hours?` · due within ${esc(r.next_action.due_within_hours)} hours`:""}</p>${err}</div>`;
+  return err;
+}
+
+async function caseView(){
+  let r;
+  try { r = await api("GET", `/runs/${S.cid}`); } catch(e) { return `<div class="err">${esc(e.detail)}</div>`; }
+  const title = r.use_case==="closed_loan_payment" ? "Payment After Loan Closure" : "Payment Reconciliation (UC-RECON)";
+  let tab = "";
+  if (S.tab==="rules") tab = r.rule_trace.length?`<table><tr><th>Rule</th><th>SOP</th><th>Check</th><th>Outcome</th><th>Detail</th></tr>${r.rule_trace.map(t=>`<tr><td><b>${esc(t.rule_id)}</b></td><td class="small">${esc(t.sop_ref)}</td><td>${esc(t.description)}</td><td class="o-${t.outcome}">${t.outcome}</td><td class="small">${esc(t.detail)}</td></tr>`).join("")}</table><p class="small mute">Rule version ${esc(r.rule_version)}</p>`:`<p class="mute">No rules evaluated.</p>`;
+  else if (S.tab==="cmp") tab = r.field_comparisons.length?`<table><tr><th>Comparison</th><th>Left</th><th>Right</th><th>Op</th><th>Result</th></tr>${r.field_comparisons.map(c=>`<tr><td>${esc(c.description||c.id)}</td><td class="mono">${esc(c.left)}</td><td class="mono">${esc(c.right)}</td><td class="small">${esc(c.op)}${c.op==="abs_tol"?` ±${esc(c.tolerance)}`:""}</td><td class="o-${c.result}">${c.result}</td></tr>`).join("")}</table>`:`<p class="mute">No comparisons yet.</p>`;
+  else if (S.tab==="ev") tab = `<table><tr><th>Source</th><th>Locator</th><th>Version</th><th>Content hash</th><th>Fetched</th></tr>${r.evidence_refs.map(e=>`<tr><td><b>${esc(e.source)}</b></td><td class="mono">${esc(e.locator)}</td><td class="mono">${esc(e.version||"")}</td><td class="mono">${esc(e.content_hash)}</td><td class="small">${dt(e.fetched_at)}</td></tr>`).join("")}</table>`;
+  else if (S.tab==="appr") tab = r.approvals.length?`<table><tr><th>Gate</th><th>Decision</th><th>Actor</th><th>Level</th><th>Comment</th><th>At</th></tr>${r.approvals.map(a=>`<tr><td>${esc(a.gate)}</td><td><b>${esc(a.decision)}</b></td><td>${esc(a.actor)}</td><td>${esc(a.level||"")}</td><td>${esc(a.comment)}</td><td class="small">${dt(a.at)}</td></tr>`).join("")}</table>`:`<p class="mute">No human decisions yet.</p>`;
+  else if (S.tab==="audit") {
+    if (!S.audit) { try { S.audit = await api("GET", `/runs/${S.cid}/audit`); } catch(e) { S.audit = {entries:[],chain_valid:false,checkpoints:[]}; } }
+    const a = S.audit;
+    tab = `<p class="small">Hash chain: <b style="color:${a.chain_valid?"var(--green)":"var(--red)"}">${a.chain_valid?"verified ✓":"BROKEN"}</b> · ${a.entries.length} events · ${a.checkpoints.length} checkpoints</p>
+    <div style="max-height:460px;overflow:auto"><table><tr><th>#</th><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th><th>Hash</th></tr>${a.entries.map(e=>`<tr><td>${e.seq}</td><td class="mono">${esc((e.at||"").slice(11,23))}</td><td class="at-${esc((e.actor_type||"").replace(/[()]/g,""))}"><b>${esc(e.actor)}</b><div class="small">${esc(e.actor_type)}</div></td><td>${esc(e.action)}</td><td class="small mono">${esc(JSON.stringify(e.details).slice(0,140))}</td><td class="mono">${esc(e.hash.slice(0,10))}</td></tr>`).join("")}</table></div>`;
+  }
+  else if (S.tab==="hist") tab = `<table><tr><th>When</th><th>Status</th><th>Node</th><th>By</th></tr>${r.execution_history.map(h=>`<tr><td class="small">${dt(h.at)}</td><td>${pill(h.status)}</td><td>${esc(h.node||"")}</td><td class="small">${esc(h.by)}</td></tr>`).join("")}</table>`;
+  else tab = `<pre>${esc(JSON.stringify(r,null,2))}</pre>`;
+  const tabs = [["rules","Rule trace"],["cmp","Field comparisons"],["ev",`Evidence (${r.evidence_refs.length})`],["appr",`Human decisions (${r.approvals.length})`],["hist","Execution history"],["audit","Audit trail"],["raw","DecisionResult JSON"]];
+  return `<a href="#" data-go="dashboard" class="small">← Dashboard</a>
+  <h2 style="margin-top:6px">${title}</h2><p class="lead" style="font-size:16px">${esc(r.case_key)} &nbsp;|&nbsp; <span class="mono">${esc(r.correlation_id)}</span> &nbsp;|&nbsp; v${esc(r.use_case_version)}</p>
+  ${r.exception||r.links.length?`<div class="row" style="margin:-6px 0 12px">${r.exception?`<span class="pill ${EXST[r.exception.state]}" style="font-size:13px">⚑ ${esc(r.exception.type)} · ${esc(r.exception.state.replace("_"," "))}</span>`:""}${r.links.map(l=>`<a href="#" class="small" data-case="${esc(l.correlation_id)}">${l.relation==="handoff"?"Handed off to":"Raised by"} ${esc(l.use_case)} · ${esc(l.case_key)}</a>`).join("")}</div>`:""}
+  ${banner(r)}${actionPanel(r)}${factCards(r)}
+  <div class="card"><h3>${r.rule_trace.length && r.rule_trace[0].rule_id.startsWith("V") ? "Verification findings <span class=\"small mute\">(Evidence + Policy agents after refund · SOP-02 §8)</span>" : "Agent findings <span class=\"small mute\">(Classifier agent · deterministic SOP rules)</span>"}</h3>${findings(r)}<div style="margin-top:18px">${stepper(r)}</div></div>
+  ${r.explanation?`<div class="card expl"><h3>Explanation agent <span class="small mute">(${esc(r.explanation.model)} · explains, never decides)</span></h3><p style="margin:0">${esc(r.explanation.text)}</p></div>`:""}
+  <div class="card"><div class="tabs">${tabs.map(([k,l])=>`<button class="${S.tab===k?"on":""}" data-tab="${k}">${l}</button>`).join("")}</div>${tab}</div>`;
+}
+
+async function act(fn, okMsg){
+  if (S.busy) return; S.busy = true; S.err = null;
+  try { const out = await fn(); if (okMsg) toast(typeof okMsg==="function"?okMsg(out):okMsg); S.audit = null; }
+  catch(e){ S.err = `${e.status} · ${typeof e.detail==="string"?e.detail:JSON.stringify(e.detail)}`; toast(S.err, true); }
+  finally { S.busy = false; render(); }
+}
+
+document.addEventListener("change", ev => { if (ev.target.id==="openOnly"){ S.openOnly = ev.target.checked; render(); } });
+document.addEventListener("click", ev => {
+  const t = ev.target.closest("[data-go],[data-case],[data-start],[data-tab],[data-decide],[data-act]");
+  if (!t) return;
+  if (t.dataset.go){ ev.preventDefault(); go(t.dataset.go); }
+  else if (t.dataset.case) go("case", t.dataset.case);
+  else if (t.dataset.tab){ S.tab = t.dataset.tab; render(); }
+  else if (t.dataset.start){
+    const [uc, tx] = t.dataset.start.split("|");
+    t.innerHTML = `<span class="spin"></span> Agents running…`;
+    act(async()=>{ const r = await api("POST", `/usecases/${uc}/runs`, {input:{txn_id:tx}}); S.page="case"; S.cid=r.correlation_id; S.tab="rules"; return r; }, r=>`${r.case_key}: ${r.status}`);
+  }
+  else if (t.dataset.decide){
+    const [gate, decision] = t.dataset.decide.split("|");
+    const checklist = {}; document.querySelectorAll(".ckb").forEach(c=>checklist["item_"+c.dataset.k]=c.checked);
+    act(async()=>{ const r=await api("POST", `/runs/${S.cid}/gates/${gate}/decision`, {actor:$("#actor").value, decision, comment:$("#comment").value, checklist});
+      if(gate==="ops_review"&&decision==="RECOMMEND_REFUND"&&r.pending_gate?.gate==="finance_approval")S.page="approvals";
+      return r;
+    }, r=>`${decision} recorded → ${r.status}`);
+  }
+  else if (t.dataset.act){
+    const [a, arg] = t.dataset.act.split("|");
+    if (a==="tick") act(()=>api("POST","/scheduler/tick"), o=>o.events_fired?`Provider responded: ${o.events_fired} run(s) resumed`:"Polled provider: refund still PENDING");
+    if (a==="batch") { t.innerHTML = `<span class="spin"></span> Running batch…`;
+      act(async()=>{ const b = await api("POST", "/demo/batch", {use_case:$("#b-uc").value}); S.lastBatch = b; S.page = "results"; return b; },
+          b=>`Batch ${b.batch_id}: ${b.total} payments, ${b.new_runs} new, ${b.handoffs} handed off`); }
+    if (a==="retry") act(()=>api("POST",`/runs/${S.cid}/retry`), r=>`Retried → ${r.status}`);
+    if (a==="restore") act(()=>api("POST",`/demo/restore-provider/${arg}`), "Provider API restored (demo control)");
+    if (a==="source-event") act(async()=>{
+      const r=await api("GET",`/runs/${S.cid}`);
+      return api("POST","/events",{event_id:"SRC-"+Date.now(),event_type:arg,case_key:r.case_key,use_case:r.use_case,payload:{confirmed_by:$("#actor")?.value||"console"}});
+    }, o=>o.accepted?`Source update checked → ${o.result.status}`:`Update not checked: ${o.reason}`);
+    if (a==="file") act(()=>api("POST",`/demo/file-closure-statement/${arg}`), "Closure statement filed (demo control)");
+    if (a==="docevent") act(async()=>{ const r = await api("GET",`/runs/${S.cid}`); return api("POST","/events",{event_id:"DOC-"+Date.now(),event_type:"document.received",case_key:r.case_key,document_type:"LOAN_CLOSURE_STATEMENT"}); },
+                            o=>o.accepted?`Event accepted → ${o.result.status}`:`Event not accepted: ${o.reason}`);
+    if (a==="manual") { const uc=$("#mf-uc").value, tx=$("#mf-tx").value.trim();
+      act(async()=>{ const r = await api("POST", `/usecases/${uc}/runs`, {input:{txn_id:tx}}); S.page="case"; S.cid=r.correlation_id; return r; }, r=>`${r.case_key}: ${r.status}`); }
+    if (a==="chat") {
+      const message=$("#chat-input").value.trim();
+      if (!message) { toast("Enter a reconciliation question first.", true); return; }
+      S.chat.push({role:"user",text:message});
+      act(async()=>{ const response=await api("POST","/chat",{message,history:S.chat.slice(-8)}); S.chat.push({role:"assistant",text:response.answer}); return response; });
+    }
+  }
+});
+
+(async()=>{ try { S.actors = await api("GET","/demo/actors"); } catch {}
+  try { S.scenarios = await api("GET","/demo/scenarios"); } catch(e) { S.scenarioError = e.detail || "Failed to load Excel scenarios."; }
+  render();
+  setInterval(()=>{ if (S.page==="dashboard" && !S.busy) render(); }, 5000); })();
+document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id==="chat-input"){ev.preventDefault();document.querySelector('[data-act="chat"]').click();}});
+}
+</script>
+</body>
+</html>

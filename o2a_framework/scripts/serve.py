@@ -7,6 +7,8 @@ Demo-only endpoints (mock environment controls, not part of the framework):
 """
 import sys
 import warnings
+import csv
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,6 +41,112 @@ def file_statement(loan_id: str):
 def actors():
     """Synthetic identity directory (roles and approval levels) for the console's 'acting as' picker."""
     return settings["actors"]
+
+
+@app.get("/demo/scenarios", tags=["demo controls (mock only)"])
+def scenarios():
+    """Load scenario names and transaction IDs from the Excel scenario catalog and CSV feed."""
+    data_dir = ROOT.parent / "app" / "data" / "excel"
+    rows = []
+    workbook = data_dir / "Loan_data.xlsx"
+    if workbook.exists():
+        try:
+            from openpyxl import load_workbook
+            book = load_workbook(workbook, read_only=True, data_only=True)
+            if "Scenarios" in book.sheetnames:
+                sheet = book["Scenarios"]
+                headers = [str(cell.value).strip() if cell.value is not None else "" for cell in sheet[1]]
+                for values in sheet.iter_rows(min_row=2, values_only=True):
+                    record = dict(zip(headers, values))
+                    txn_id = str(record.get("Transaction ID") or "").strip()
+                    if txn_id:
+                        rows.append({
+                            "use_case": str(record.get("Use Case") or "").strip(),
+                            "txn_id": txn_id,
+                            "title": str(record.get("Scenario") or txn_id).strip(),
+                            "description": str(record.get("Description") or "").strip(),
+                            "tag": str(record.get("Category") or "Scenario").strip(),
+                        })
+        except Exception:
+            rows = []
+
+    if not rows:
+        payment_feed = data_dir / "External_Payments_latest.csv"
+        if payment_feed.exists():
+            with payment_feed.open("r", encoding="utf-8-sig", newline="") as handle:
+                for record in csv.DictReader(handle):
+                    txn_id = str(record.get("transaction_id") or "").strip()
+                    if txn_id:
+                        rows.append({
+                            "use_case": "closed_loan_payment",
+                            "txn_id": txn_id,
+                            "title": txn_id,
+                            "description": f"{record.get('currency', '')} {record.get('amount', '')} payment",
+                            "tag": "Data feed",
+                        })
+    return rows
+
+
+@app.post("/chat", tags=["chat"])
+def chat(body: dict):
+    message = str(body.get("message") or "").strip()
+    if not message:
+        return {"answer": "Please enter a transaction ID or ask about the reconciliation batch."}
+
+    txn_match = re.search(r"\b(?:TX-)?\d{4}\b", message.upper())
+    txn_id = txn_match.group(0) if txn_match else None
+    if txn_id and not txn_id.startswith("TX-"):
+        txn_id = "TX-" + txn_id
+
+    if txn_id:
+        candidates = []
+        for run in engine.repo.list_runs():
+            ctx = run.get("context") or {}
+            if txn_id in str(run.get("case_key") or "") or txn_id in str(ctx.get("input") or ""):
+                candidates.append(run)
+        if candidates:
+            run = candidates[0]
+            result = engine.result(run["correlation_id"])
+            amount = result.canonical.get("amount")
+            currency = result.canonical.get("currency")
+            amount_text = f"{currency} {amount}" if amount is not None and currency else "not available"
+            next_action = result.next_action
+            action_text = (
+                f"{next_action.type} owned by {next_action.owner}"
+                if next_action else "No further action"
+            )
+            return {
+                "answer": (
+                    f"Transaction {txn_id} is {result.status}. "
+                    f"Reason: {result.reason_code or 'not recorded'}; amount: {amount_text}. "
+                    f"Next action: {action_text}."
+                )
+            }
+        return {"answer": f"I could not find a reconciliation run for {txn_id}."}
+
+    if "batch" in message.lower():
+        runs = engine.repo.list_runs()
+        counts = {}
+        for run in runs:
+            status = run["status"]
+            counts[status] = counts.get(status, 0) + 1
+        summary = ", ".join(f"{status}: {count}" for status, count in sorted(counts.items()))
+        return {"answer": f"The current reconciliation batch contains {len(runs)} run(s). {summary or 'No runs yet.'}"}
+
+    if "exception" in message.lower():
+        open_exceptions = []
+        for run in engine.repo.list_runs():
+            info = engine.exception_info(run)
+            if info and info["state"] == "OPEN":
+                open_exceptions.append(run)
+        return {"answer": f"There are {len(open_exceptions)} open exception case(s) in the current console state."}
+
+    return {
+        "answer": (
+            "I can answer about a transaction, a reconciliation batch, or exceptions. "
+            "Enter a transaction ID such as TX-9001."
+        )
+    }
 
 
 from fastapi.responses import FileResponse, RedirectResponse  # noqa: E402
