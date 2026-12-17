@@ -114,42 +114,57 @@ def scenarios():
     return rows
 
 
+def _transaction_id(message: str) -> str | None:
+    """Extract a supported transaction ID from chat text."""
+    match = re.search(r"\b(TX(?:-|N)?\d{4,})\b", message.upper())
+    if not match:
+        return None
+    value = match.group(1)
+    return f"TX-{value[2:]}" if value.startswith("TX") and not value.startswith("TX-") and not value.startswith("TXN") else value
+
+
+def _run_for_transaction(txn_id: str) -> dict | None:
+    """Find the latest run whose input or case key contains the transaction ID."""
+    matches = []
+    for run in engine.repo.list_runs():
+        context = run.get("context") or {}
+        input_txn = str((context.get("input") or {}).get("txn_id") or "").upper()
+        case_key = str(run.get("case_key") or "").upper()
+        if input_txn == txn_id.upper() or case_key.endswith(f":{txn_id.upper()}"):
+            matches.append(run)
+    return matches[-1] if matches else None
+
+
 @app.post("/chat", tags=["chat"])
-def chat(body: dict):
+async def chat(body: dict):
     message = str(body.get("message") or "").strip()
     if not message:
         return {"answer": "Please enter a transaction ID or ask about the reconciliation batch."}
 
-    txn_match = re.search(r"\b(?:TX-)?\d{4}\b", message.upper())
-    txn_id = txn_match.group(0) if txn_match else None
-    if txn_id and not txn_id.startswith("TX-"):
-        txn_id = "TX-" + txn_id
+    txn_id = _transaction_id(message)
 
     if txn_id:
-        candidates = []
-        for run in engine.repo.list_runs():
-            ctx = run.get("context") or {}
-            if txn_id in str(run.get("case_key") or "") or txn_id in str(ctx.get("input") or ""):
-                candidates.append(run)
-        if candidates:
-            run = candidates[0]
+        run = _run_for_transaction(txn_id)
+        wants_reconcile = bool(re.search(r"\b(reconcile|reconciliation|run)\b", message, re.IGNORECASE))
+        if not run and wants_reconcile:
+            try:
+                result = await engine.start("uc_recon_basic", {"txn_id": txn_id}, trigger="chat")
+            except Exception as exc:
+                return {"answer": f"Unable to reconcile {txn_id}: {exc}"}
+        elif not run:
+            return {"answer": f"No reconciliation run exists for {txn_id}. Ask me to reconcile it."}
+        else:
             result = engine.result(run["correlation_id"])
-            amount = result.canonical.get("amount")
-            currency = result.canonical.get("currency")
-            amount_text = f"{currency} {amount}" if amount is not None and currency else "not available"
-            next_action = result.next_action
-            action_text = (
-                f"{next_action.type} owned by {next_action.owner}"
-                if next_action else "No further action"
-            )
-            return {
-                "answer": (
-                    f"Transaction {txn_id} is {result.status}. "
-                    f"Reason: {result.reason_code or 'not recorded'}; amount: {amount_text}. "
-                    f"Next action: {action_text}."
-                )
-            }
-        return {"answer": f"I could not find a reconciliation run for {txn_id}."}
+
+        amount = result.canonical.get("amount")
+        currency = result.canonical.get("currency")
+        amount_text = f"{currency} {amount}" if amount is not None and currency else "not available"
+        next_action = result.next_action
+        action_text = f"{next_action.type} owned by {next_action.owner}" if next_action else "No further action"
+        verb = "Reconciliation result" if wants_reconcile else "Transaction status"
+        return {"answer": (f"{verb} for {txn_id}: {result.status}. "
+                            f"Reason: {result.reason_code or 'not recorded'}; amount: {amount_text}. "
+                            f"Next action: {action_text}.")}
 
     if "batch" in message.lower():
         runs = engine.repo.list_runs()
