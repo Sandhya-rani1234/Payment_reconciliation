@@ -238,13 +238,14 @@ function actionPanel(r){
     const allActors = Object.entries(S.actors).map(([k,a])=>`<option value="${esc(k)}" ${def&&def[0]===k?"selected":""}>${esc(k)} · ${esc(a.name)}${a.level?" ("+a.level+")":""}</option>`).join("");
     const btn = d => { const pos=/RECOMMEND|APPROVE|CONFIRM/.test(d), neg=/REJECT|HOLD|RAISE/.test(d);
       return `<button class="btn ${pos?"g":neg?"r":""}" data-decide="${esc(g.gate)}|${esc(d)}">${esc(d.replace(/_/g," ").toLowerCase().replace(/^./,x=>x.toUpperCase()))}</button>`; };
-    return `<div class="card task"><h3>${g.gate==="finance_approval"?"Finance approval":"Human review"}: ${esc(g.description||g.gate)}</h3>
+    const requestPosting = g.gate==="recon_review" && r.reason_code==="MISSING_POSTING"
+      ? `<button class="btn p" data-act="repost">Request LMS posting</button>` : "";
+    return `<div class="card task"><h3>${g.gate==="finance_approval"?"Finance approval":"Human review: recon_review"}</h3>
      <div class="row small" style="margin-bottom:8px"><span>Role <b>${esc(g.role)}</b></span>${g.required_level?`<span>· required authority <b>${esc(g.required_level)}</b></span>`:""}${g.segregation_from.length?`<span>· must differ from <b>${esc(g.segregation_from.join(", "))}</b> decider</span>`:""}</div>
-     ${g.refund_amount!=null?`<div class="row small" style="margin-bottom:8px"><b>Refund amount:</b> ${money(g.currency,g.refund_amount)}</div>`:""}
      ${g.checklist.map((t,i)=>`<label class="ck"><input type="checkbox" class="ckb" data-k="${i}"> ${esc(t)}</label>`).join("")}
      <div class="row" style="margin-top:8px"><span class="small mute">Acting as</span><select id="actor">${allActors}</select></div>
      <textarea id="comment" placeholder="Comment (required for hold, reject, or request recheck)"></textarea>
-     <div class="row">${Object.keys(g.decisions).map(btn).join("")}</div>${err}</div>`;
+     <div class="row">${requestPosting}${Object.keys(g.decisions).map(btn).join("")}</div>${err}</div>`;
   }
   if (r.status==="WAITING_FOR_EVENT") return `<div class="card task"><h3>Refund submitted · waiting for provider settlement</h3>
      <p class="small" style="margin-top:0">The scheduler polls the provider. When the refund leaves PENDING, a <span class="mono">refund.status_changed</span> event resumes the run: LMS reversal → re-fetch ledgers → verification rules.</p>
@@ -330,6 +331,7 @@ document.addEventListener("click", ev => {
       act(async()=>{ const r=await api("POST","/chat",{message:text}); S.chat.push({role:"assistant",text:r.answer}); return r; }, r=>r.answer);
     }
     if (a==="retry") act(()=>api("POST",`/runs/${S.cid}/retry`), r=>`Retried → ${r.status}`);
+    if (a==="repost") act(async()=>{ const actor=$("#actor")?.value || "ops.reviewer@o2a"; return api("POST",`/runs/${S.cid}/review-actions/request-reposting`,{actor,comment:$("#comment")?.value||""}); }, "LMS posting request recorded in the audit trail");
     if (a==="restore") act(()=>api("POST",`/demo/restore-provider/${arg}`), "Provider API restored (demo control)");
     if (a==="file") act(()=>api("POST",`/demo/file-closure-statement/${arg}`), "Closure statement filed (demo control)");
     if (a==="docevent") act(async()=>{ const r = await api("GET",`/runs/${S.cid}`); return api("POST","/events",{event_id:"DOC-"+Date.now(),event_type:"document.received",case_key:r.case_key,document_type:"LOAN_CLOSURE_STATEMENT"}); },

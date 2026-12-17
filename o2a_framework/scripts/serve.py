@@ -43,11 +43,35 @@ def actors():
     return settings["actors"]
 
 
+@app.post("/runs/{cid}/review-actions/request-reposting", tags=["demo controls (mock only)"])
+def request_reposting(cid: str, body: dict):
+    """Record a review request for a missing LMS posting without writing to LMS."""
+    from fastapi import HTTPException
+
+    try:
+        run = engine._run(cid)
+        result = engine.result(cid)
+        actor = str(body.get("actor") or "").strip()
+        if result.status != "REVIEW_REQUIRED" or result.reason_code != "MISSING_POSTING":
+            raise HTTPException(409, "reposting can only be requested for a missing LMS posting under review")
+        if not actor:
+            raise HTTPException(422, "actor is required")
+        engine.repo.audit(cid, run["case_key"], actor, "HUMAN", "review.request_lms_reposting",
+                          {"comment": str(body.get("comment") or "").strip(),
+                           "reason_code": result.reason_code})
+        return result
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @app.get("/demo/scenarios", tags=["demo controls (mock only)"])
 def scenarios():
     """Load scenario names and transaction IDs from the Excel scenario catalog and CSV feed."""
     data_dir = ROOT.parent / "app" / "data" / "excel"
     rows = []
+    seen = set()
     workbook = data_dir / "Loan_data.xlsx"
     if workbook.exists():
         try:
@@ -60,6 +84,7 @@ def scenarios():
                     record = dict(zip(headers, values))
                     txn_id = str(record.get("Transaction ID") or "").strip()
                     if txn_id:
+                        seen.add(txn_id)
                         rows.append({
                             "use_case": str(record.get("Use Case") or "").strip(),
                             "txn_id": txn_id,
@@ -67,23 +92,25 @@ def scenarios():
                             "description": str(record.get("Description") or "").strip(),
                             "tag": str(record.get("Category") or "Scenario").strip(),
                         })
-        except Exception:
-            rows = []
+        except Exception as exc:
+            # Keep the CSV feed usable if Excel is unavailable/corrupt, but expose
+            # the reason in server logs instead of silently rendering an empty UI.
+            warnings.warn(f"Could not read {workbook.name}: {exc}", RuntimeWarning)
 
-    if not rows:
-        payment_feed = data_dir / "External_Payments_latest.csv"
-        if payment_feed.exists():
-            with payment_feed.open("r", encoding="utf-8-sig", newline="") as handle:
-                for record in csv.DictReader(handle):
-                    txn_id = str(record.get("transaction_id") or "").strip()
-                    if txn_id:
-                        rows.append({
-                            "use_case": "closed_loan_payment",
-                            "txn_id": txn_id,
-                            "title": txn_id,
-                            "description": f"{record.get('currency', '')} {record.get('amount', '')} payment",
-                            "tag": "Data feed",
-                        })
+    payment_feed = data_dir / "External_Payments_latest.csv"
+    if payment_feed.exists():
+        with payment_feed.open("r", encoding="utf-8-sig", newline="") as handle:
+            for record in csv.DictReader(handle):
+                txn_id = str(record.get("transaction_id") or "").strip()
+                if txn_id and txn_id not in seen:
+                    seen.add(txn_id)
+                    rows.append({
+                        "use_case": "uc_recon_basic",
+                        "txn_id": txn_id,
+                        "title": txn_id,
+                        "description": f"{record.get('currency', '')} {record.get('amount', '')} payment",
+                        "tag": "CSV payment feed",
+                    })
     return rows
 
 

@@ -10,7 +10,7 @@ description: >
 trigger:
   types: [scheduler, manual_form, event]
   input_schema:
-    txn_id: {type: str, required: true, pattern: "^TX-\\d{4,}$"}
+    txn_id: {type: str, required: true, pattern: "^TX(?:-|N)\\d{4,}$"}
 case_key: "CLP:{input.txn_id}"
 batch: {source: payment_feed, input: {txn_id: "{row.txn_id}"}, max_concurrency: 4}
 files:

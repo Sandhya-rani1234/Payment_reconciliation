@@ -8,6 +8,8 @@ and returns the framework settings that bind adapters to these mocks.
 """
 from __future__ import annotations
 
+import csv
+from datetime import date, datetime
 from pathlib import Path
 
 from reportlab.lib.pagesizes import A4
@@ -80,6 +82,78 @@ def write_closure_statement(folder: Path, loan_id: str, borrower: str, closure_d
     return path
 
 
+def _iso(value) -> str | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    return str(value).strip()
+
+
+def load_app_data(c, data_dir: Path) -> None:
+    """Append the real app Excel/CSV fixtures to the mock SOR used by the UI."""
+    payment_file = data_dir / "External_Payments_latest.csv"
+    if payment_file.exists():
+        with payment_file.open("r", encoding="utf-8-sig", newline="") as handle:
+            for row in csv.DictReader(handle):
+                txn = (row.get("transaction_id") or "").strip()
+                if not txn:
+                    continue
+                paid_at = (row.get("payment_date") or "").strip()
+                c.execute(text("INSERT OR IGNORE INTO ext_payments "
+                               "(txn_id, loan_ref, amount, currency, paid_at, channel, provider_ref, payment_status) "
+                               "VALUES (:txn,:loan,:amount,:currency,:paid,:channel,:ref,:status)"),
+                          {"txn": txn, "loan": (row.get("loan_id") or "").strip(),
+                           "amount": (row.get("amount") or "").strip(),
+                           "currency": (row.get("currency") or "").strip(), "paid": paid_at,
+                           "channel": (row.get("payment_method") or "").strip(),
+                           "ref": f"FILE-{txn}", "status": (row.get("payment_status") or "").strip()})
+                c.execute(text("INSERT OR IGNORE INTO ext_settlements "
+                               "(txn_id, status, settled_amount, settled_at) VALUES (:txn,:status,:amount,:at)"),
+                          {"txn": txn, "status": "SETTLED" if (row.get("payment_status") or "").strip() == "SUCCESS" else "NOT_SETTLED",
+                           "amount": (row.get("amount") or "").strip(), "at": paid_at})
+
+    posting_file = data_dir / "LMS_Postings.csv"
+    if posting_file.exists():
+        with posting_file.open("r", encoding="utf-8-sig", newline="") as handle:
+            for row in csv.DictReader(handle):
+                txn = (row.get("transaction_id") or "").strip()
+                if not txn:
+                    continue
+                amount = (row.get("amount") or "").strip()
+                status = (row.get("posting_status") or "").strip().upper()
+                c.execute(text("INSERT INTO lms_postings "
+                               "(txn_ref, loan_id, amount, currency, posting_status, suspense_account, unapplied_amount, posted_at) "
+                               "VALUES (:txn,:loan,:amount,:currency,:status,'SUSP-2100-FILE',:unapplied,:posted)"),
+                          {"txn": txn, "loan": (row.get("loan_id") or "").strip(), "amount": amount,
+                           "currency": (row.get("currency") or "").strip(), "status": status,
+                           "unapplied": amount if status in {"POSTED", "SUSPENSE"} else "0.00",
+                           "posted": (row.get("posting_date") or "").strip()})
+
+    workbook = data_dir / "Loan_data.xlsx"
+    if workbook.exists():
+        from openpyxl import load_workbook
+
+        book = load_workbook(workbook, read_only=True, data_only=True)
+        if "Loan_Master" in book.sheetnames:
+            sheet = book["Loan_Master"]
+            headers = [str(cell.value or "").strip() for cell in sheet[1]]
+            for values in sheet.iter_rows(min_row=2, values_only=True):
+                row = dict(zip(headers, values))
+                loan = str(row.get("Loan Id") or "").strip()
+                if not loan:
+                    continue
+                closing = _iso(row.get("Loan_Closing_Date"))
+                closed_at = f"{closing}T18:00:00" if closing and "T" not in closing else closing
+                c.execute(text("INSERT OR IGNORE INTO loan_master "
+                               "(loan_id, status, effective_closure_date, closed_at, borrower_id, record_version) "
+                               "VALUES (:loan,:status,:closure,:closed,:borrower,1)"),
+                          {"loan": loan, "status": str(row.get("Loan Status") or "").strip().upper(),
+                           "closure": closing, "closed": closed_at,
+                           "borrower": str(row.get("Customer Id") or "").strip()})
+        book.close()
+
+
 def build_sources(workdir: Path) -> dict:
     workdir.mkdir(parents=True, exist_ok=True)
     db_path = workdir / "sor.db"
@@ -114,6 +188,7 @@ def build_sources(workdir: Path) -> dict:
                       dict(t=t, l=p[1], a=p[2], c=ccy, s=st, u=un, p=p[4]))
         c.execute(text("INSERT INTO refund_ledger VALUES ('RF-00090','TX-9003','300.00','USD','PRV-77003','APR-LEGACY-17',"
                        "'SETTLED',0,'LEGACY-17',NULL,'2026-12-10T10:00:00Z','2026-12-11T10:00:00Z')"))
+        load_app_data(c, workdir.parent.parent / "app" / "data" / "excel")
     docs = workdir / "documents"
     for f in docs.glob("*.pdf") if docs.exists() else []:
         f.unlink()

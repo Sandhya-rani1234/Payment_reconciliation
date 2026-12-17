@@ -7,7 +7,7 @@ description: Match a provider payment to its LMS posting field by field; MATCHED
 trigger:
   types: [scheduler, manual_form]
   input_schema:
-    txn_id: {type: str, required: true, pattern: "^TX-\\d{4,}$"}
+    txn_id: {type: str, required: true, pattern: "^TX(?:-|N)\\d{4,}$"}
 case_key: "RECON:{input.txn_id}"
 batch: {source: payment_feed, input: {txn_id: "{row.txn_id}"}, max_concurrency: 4}
 files: {sources: sources.yaml, schema: schema.yaml, workflow: workflow.yaml, rules: rules.yaml, outputs: outputs.yaml}
