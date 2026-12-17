@@ -5,15 +5,24 @@ Demo-only endpoints (mock environment controls, not part of the framework):
   POST /demo/restore-provider/{txn_id}   end the simulated settlement-API outage (TX-9008)
   POST /demo/file-closure-statement/{loan_id}   file the missing closure PDF (LN-9009)
 """
+import asyncio
+import os
 import sys
 import warnings
 import csv
 import re
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+# The .env file belongs at the Payment_reconciliation project root.
+load_dotenv(ROOT.parent / ".env")
+
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 from framework.api import create_app  # noqa: E402
 from framework.engine import Engine  # noqa: E402
@@ -23,6 +32,39 @@ settings = build_settings(ROOT / ".local")
 engine = Engine(settings, ROOT / "usecases")
 app = create_app(engine)
 _controls = controls_for(settings)
+
+
+async def _gemini_chat_answer(message: str, factual_answer: str) -> str:
+    """Polish a factual chat answer with Gemini without letting it make decisions."""
+    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not api_key:
+        return factual_answer
+
+    def generate() -> str:
+        from google import genai
+
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=(
+                "You are a payment reconciliation operations agent. "
+                "Answer the user's question using only the verified response below. "
+                "Do not change transaction status, amounts, reason codes, or next actions. "
+                "Do not invent transaction data or claim that you performed an action. "
+                "Explain reconciliation results clearly and state the next action when present. "
+                "Be concise and professional.\n\n"
+                f"User question: {message}\n"
+                f"Verified response: {factual_answer}"
+            ),
+        )
+        return (response.text or "").strip()
+
+    try:
+        answer = await asyncio.to_thread(generate)
+        return answer or factual_answer
+    except Exception as exc:
+        warnings.warn(f"Gemini chat response failed; using verified response: {exc}", RuntimeWarning)
+        return factual_answer
 
 
 @app.post("/demo/restore-provider/{txn_id}", tags=["demo controls (mock only)"])
@@ -141,6 +183,9 @@ async def chat(body: dict):
     if not message:
         return {"answer": "Please enter a transaction ID or ask about the reconciliation batch."}
 
+    async def finish(factual_answer: str) -> dict:
+        return {"answer": await _gemini_chat_answer(message, factual_answer)}
+
     txn_id = _transaction_id(message)
 
     if txn_id:
@@ -150,9 +195,9 @@ async def chat(body: dict):
             try:
                 result = await engine.start("uc_recon_basic", {"txn_id": txn_id}, trigger="chat")
             except Exception as exc:
-                return {"answer": f"Unable to reconcile {txn_id}: {exc}"}
+                return await finish(f"Unable to reconcile {txn_id}: {exc}")
         elif not run:
-            return {"answer": f"No reconciliation run exists for {txn_id}. Ask me to reconcile it."}
+            return await finish(f"No reconciliation run exists for {txn_id}. Ask me to reconcile it.")
         else:
             result = engine.result(run["correlation_id"])
 
@@ -162,9 +207,11 @@ async def chat(body: dict):
         next_action = result.next_action
         action_text = f"{next_action.type} owned by {next_action.owner}" if next_action else "No further action"
         verb = "Reconciliation result" if wants_reconcile else "Transaction status"
-        return {"answer": (f"{verb} for {txn_id}: {result.status}. "
-                            f"Reason: {result.reason_code or 'not recorded'}; amount: {amount_text}. "
-                            f"Next action: {action_text}.")}
+        return await finish(
+            f"{verb} for {txn_id}: {result.status}. "
+            f"Reason: {result.reason_code or 'not recorded'}; amount: {amount_text}. "
+            f"Next action: {action_text}."
+        )
 
     if "batch" in message.lower():
         runs = engine.repo.list_runs()
@@ -173,7 +220,9 @@ async def chat(body: dict):
             status = run["status"]
             counts[status] = counts.get(status, 0) + 1
         summary = ", ".join(f"{status}: {count}" for status, count in sorted(counts.items()))
-        return {"answer": f"The current reconciliation batch contains {len(runs)} run(s). {summary or 'No runs yet.'}"}
+        return await finish(
+            f"The current reconciliation batch contains {len(runs)} run(s). {summary or 'No runs yet.'}"
+        )
 
     if "exception" in message.lower():
         open_exceptions = []
@@ -181,14 +230,16 @@ async def chat(body: dict):
             info = engine.exception_info(run)
             if info and info["state"] == "OPEN":
                 open_exceptions.append(run)
-        return {"answer": f"There are {len(open_exceptions)} open exception case(s) in the current console state."}
+        return await finish(
+            f"There are {len(open_exceptions)} open exception case(s) in the current console state."
+        )
 
-    return {
-        "answer": (
+    return await finish(
+        (
             "I can answer about a transaction, a reconciliation batch, or exceptions. "
             "Enter a transaction ID such as TX-9001."
         )
-    }
+    )
 
 
 from fastapi.responses import FileResponse, RedirectResponse  # noqa: E402
